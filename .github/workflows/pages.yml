@@ -1,0 +1,44 @@
+name: Demo site
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[scan]"
+      - name: Scan the sample app three times, with a reviewer in between
+        run: python demo/build.py site
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Screenshots
+        run: |
+          npm i --no-save playwright@1.63.0
+          npx playwright install --with-deps chromium
+          (cd site && python -m http.server 8080 >/dev/null 2>&1 &)
+          sleep 1
+          node .github/scripts/shots.mjs http://localhost:8080/ site/shots
+      - name: Publish to GitHub Pages
+        if: github.ref == 'refs/heads/main'
+        run: |
+          cd site
+          touch .nojekyll
+          git init -q -b gh-pages
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898283+github-actions[bot]@users.noreply.github.com" commit -qm "Demo site for ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" gh-pages

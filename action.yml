@@ -1,0 +1,43 @@
+name: Patchwatch
+description: Security review for AI-written code. Fails a pull request only on the findings it adds.
+branding: { icon: shield, color: purple }
+inputs:
+  path:
+    description: Directory to scan
+    default: "."
+  fail-on:
+    description: Fail on new findings at this severity or above (low, medium, high, critical, never)
+    default: high
+  upload-sarif:
+    description: Send findings to GitHub code scanning so they show on the changed lines
+    default: "true"
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with: { python-version: "3.12" }
+    - name: Install Patchwatch
+      shell: bash
+      run: pip install --quiet "$ACTION_PATH[scan]"
+      env: { ACTION_PATH: "${{ github.action_path }}" }
+    - name: Scan the target branch for a baseline
+      if: github.event_name == 'pull_request'
+      shell: bash
+      env: { BASE_REF: "${{ github.base_ref }}", SCAN_PATH: "${{ inputs.path }}" }
+      run: |
+        git fetch --quiet --depth=1 origin "$BASE_REF"
+        git worktree add --quiet "$RUNNER_TEMP/patchwatch-base" FETCH_HEAD
+        patchwatch scan "$RUNNER_TEMP/patchwatch-base/$SCAN_PATH" --format json \
+          --out "$RUNNER_TEMP/patchwatch-base.json" --fail-on never
+    - name: Scan
+      shell: bash
+      env: { SCAN_PATH: "${{ inputs.path }}", FAIL_ON: "${{ inputs.fail-on }}" }
+      run: |
+        patchwatch scan "$SCAN_PATH" --format sarif --out patchwatch.sarif --fail-on never
+        baseline=()
+        if [ -f "$RUNNER_TEMP/patchwatch-base.json" ]; then baseline=(--baseline "$RUNNER_TEMP/patchwatch-base.json"); fi
+        patchwatch scan "$SCAN_PATH" "${baseline[@]}" --fail-on "$FAIL_ON"
+    - name: Upload to code scanning
+      if: always() && inputs.upload-sarif == 'true'
+      uses: github/codeql-action/upload-sarif@v3
+      with: { sarif_file: patchwatch.sarif, category: patchwatch }

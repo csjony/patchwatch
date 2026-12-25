@@ -1,0 +1,122 @@
+rules:
+  - id: py.sql-built-from-strings
+    languages: [python]
+    severity: ERROR
+    message: "SQL built by string formatting. Input that reaches it can change the query (SQL injection)."
+    metadata:
+      title: "SQL query built from strings"
+      cwe: CWE-89
+      fix: "Pass values as parameters (`cursor.execute(\"... WHERE id = %s\", (id,))`) or use the ORM."
+    pattern-either:
+      - pattern: $C.execute(f"...", ...)
+      - pattern: $C.execute("..." % $X, ...)
+      - pattern: $C.execute("..." + $X, ...)
+      - pattern: $C.execute("...".format(...), ...)
+      - pattern: sqlalchemy.text(f"...")
+      - pattern: text(f"...")
+  - id: py.tls-verification-off
+    languages: [python]
+    severity: ERROR
+    message: "TLS certificate checks are turned off, so anyone on the network path can read or change the traffic."
+    metadata:
+      title: "TLS verification turned off"
+      cwe: CWE-295
+      fix: "Remove `verify=False`. For a private CA, pass its bundle with `verify=\"/path/ca.pem\"`."
+    pattern-either:
+      - pattern: requests.$M(..., verify=False, ...)
+      - pattern: httpx.$M(..., verify=False, ...)
+      - pattern: httpx.Client(..., verify=False, ...)
+  - id: py.shell-command-from-input
+    languages: [python]
+    severity: ERROR
+    message: "A shell command is built from a variable and run with `shell=True` (command injection)."
+    metadata:
+      title: "Shell command built from a variable"
+      cwe: CWE-78
+      fix: "Pass a list of arguments without `shell=True`, e.g. `subprocess.run([\"convert\", path, out])`."
+    pattern-either:
+      - pattern: subprocess.$F(f"...", ..., shell=True, ...)
+      - pattern: subprocess.$F("..." + $X, ..., shell=True, ...)
+      - pattern: os.system(f"...")
+      - pattern: os.system("..." + $X)
+  - id: py.unsafe-deserialization
+    languages: [python]
+    severity: ERROR
+    message: "Deserialising untrusted data with pickle or `yaml.load` can run arbitrary code."
+    metadata:
+      title: "Unsafe deserialisation"
+      cwe: CWE-502
+      fix: "Use JSON, or `yaml.safe_load`. Never unpickle data from a request, a file upload or a cache others can write."
+    pattern-either:
+      - pattern: pickle.loads(...)
+      - pattern: pickle.load(...)
+      - patterns:
+          - pattern: yaml.load(...)
+          - pattern-not: yaml.load(..., Loader=yaml.SafeLoader, ...)
+  - id: py.jwt-signature-not-checked
+    languages: [python]
+    severity: ERROR
+    message: "The JWT is decoded without checking its signature, so anyone can forge one."
+    metadata:
+      title: "JWT signature not checked"
+      cwe: CWE-347
+      fix: "Decode with the key and a fixed list of algorithms, e.g. `jwt.decode(token, key, algorithms=[\"HS256\"])`."
+    pattern-either:
+      - pattern: 'jwt.decode(..., options={..., "verify_signature": False, ...}, ...)'
+      - pattern: jwt.decode(..., algorithms=[..., "none", ...], ...)
+      - pattern: jwt.decode(..., verify=False, ...)
+  - id: py.cors-any-origin-with-credentials
+    languages: [python]
+    severity: WARNING
+    message: "CORS lets any website call this API with the user's cookies."
+    metadata:
+      title: "CORS allows any origin with credentials"
+      cwe: CWE-942
+      fix: "List the origins that may call the API in `allow_origins`."
+    pattern: $APP.add_middleware(CORSMiddleware, ..., allow_origins=["*"], ..., allow_credentials=True, ...)
+  - id: py.predictable-token
+    languages: [python]
+    severity: ERROR
+    message: "A token or password is generated with `random`, which is predictable."
+    metadata:
+      title: "Secret generated with a predictable random function"
+      cwe: CWE-338
+      fix: "Use `secrets.token_urlsafe()` or `secrets.choice()`."
+    patterns:
+      - pattern-either:
+          - pattern: $V = "...".join(random.choice(...) for ... in ...)
+          - pattern: $V = "...".join(random.choices(...))
+          - pattern: $V = random.$F(...)
+      - metavariable-regex:
+          metavariable: $V
+          regex: (?i).*(token|secret|password|passwd|otp|code|key|reset|nonce).*
+  - id: py.weak-password-hash
+    languages: [python]
+    severity: ERROR
+    message: "Passwords hashed with a fast hash (MD5 or SHA) can be cracked offline in bulk."
+    metadata:
+      title: "Password hashed with MD5 or SHA"
+      cwe: CWE-916
+      fix: "Use Argon2id or bcrypt (for example `argon2-cffi` or `passlib`)."
+    patterns:
+      - pattern-either:
+          - pattern: hashlib.$H($X.encode(...))
+          - pattern: hashlib.$H($X)
+      - metavariable-regex:
+          metavariable: $H
+          regex: (md5|sha1|sha256|sha512)
+      - metavariable-regex:
+          metavariable: $X
+          regex: (?i).*pass.*
+  - id: py.path-from-request
+    languages: [python]
+    severity: ERROR
+    message: "A file path is built from request input, so `../` can read files outside the folder (path traversal)."
+    metadata:
+      title: "File path built from request input"
+      cwe: CWE-22
+      fix: "Resolve the path and check it stays inside the base folder, or look the file up by an id you control."
+    pattern-either:
+      - pattern: FileResponse(f"...{$X}...")
+      - pattern: open(f"...{$X}...", ...)
+      - pattern: send_file(f"...{$X}...", ...)
