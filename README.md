@@ -19,7 +19,7 @@
 
 </div>
 
-> Portfolio project, built with AI-assisted engineering. I designed it, reviewed every file and can walk through any part of it. The sample app it scans is deliberately insecure, and its people and credentials are made up.
+> Portfolio project, built with AI-assisted engineering.. The sample app it scans is deliberately insecure, and its people and credentials are made up.
 
 ![Patchwatch walkthrough: the dashboard, a finding with its fix and history, a reopened finding, an accepted risk and the fixes](docs/walkthrough.gif)
 
