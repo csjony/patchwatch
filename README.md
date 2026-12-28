@@ -25,7 +25,7 @@
 
 Code assistants write working code quickly, and they repeat the same security mistakes: SQL built from strings, routes with no authentication, secrets pasted into source, package names that don't exist, JWTs decoded without checking the signature. Patchwatch looks for those, and then does what a one-off scanner doesn't: it follows each finding across commits until it's fixed, gives it a deadline by severity, and lets a reviewer accept a risk until a date or dismiss a false positive, always with a reason that stays in the history.
 
-The [dashboard demo](https://csjony.github.io/patchwatch/) is built by CI from three real scans of a made-up notes app: the assistant's first version (32 findings), a developer's fixes (27 fixed, one false positive dismissed, one risk accepted), and a later change where the assistant adds search and brings back two problems.
+The [dashboard demo](https://csjony.github.io/patchwatch/) is built by CI from three real scans of a made-up notes app: the assistant's first version (36 findings), a developer's fixes (27 fixed, one false positive dismissed, one risk accepted), and a later change where the assistant adds search, with one new problem and one fixed problem back. 38 findings in all, 26 of them fixed.
 
 ## For reviewers
 
