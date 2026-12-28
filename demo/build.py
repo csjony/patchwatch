@@ -36,7 +36,7 @@ STAGES = [
     ("b7d40e1", "A developer fixes the findings", "2-fixes.patch", T1 + 6 * DAY),
     ("c2e95ab", "The assistant adds search", "3-search.patch", T1 + 13 * DAY),
 ]
-NOW = T1 + 28 * DAY  # "today" on the page, so deadlines read the same every build
+NOW = T1 + 15 * DAY  # "today" on the page: the day after the third scan, the same on every build
 
 
 def main(out: Path) -> None:

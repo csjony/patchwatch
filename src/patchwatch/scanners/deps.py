@@ -133,7 +133,16 @@ def scan(root: Path, client: httpx.Client | None = None, now: dt.datetime | None
     return out
 
 
+def _version_key(v: str) -> tuple[int, ...]:
+    return tuple(int(x) for x in re.findall(r"\d+", v)[:4])
+
+
 def _osv(client: httpx.Client, deps: list[Dep]) -> list[Finding]:
+    """One finding per vulnerable package, the way a developer fixes it: a single upgrade.
+
+    OSV often lists the same flaw twice (a GHSA and a PYSEC entry with the same CVE), so
+    advisories are merged by their CVE before they're counted.
+    """
     if not deps:
         return []
     queries = [{"package": {"name": d.name, "ecosystem": d.ecosystem}, "version": d.version} for d in deps]
@@ -141,16 +150,36 @@ def _osv(client: httpx.Client, deps: list[Dep]) -> list[Finding]:
     r.raise_for_status()
     out = []
     for dep, result in zip(deps, r.json().get("results", []), strict=False):
+        advisories: dict[str, dict[str, Any]] = {}
         for v in result.get("vulns", []):
             detail = client.get(f"https://api.osv.dev/v1/vulns/{v['id']}").json()
-            sev = GHSA_SEVERITY.get(str(detail.get("database_specific", {}).get("severity", "")).upper(), Severity.HIGH)
+            cves = sorted(a for a in detail.get("aliases", []) if a.startswith("CVE"))
+            key = cves[0] if cves else v["id"]
+            sev = GHSA_SEVERITY.get(str(detail.get("database_specific", {}).get("severity", "")).upper())
             fixed = [e["fixed"] for a in detail.get("affected", []) for rg in a.get("ranges", [])
                      for e in rg.get("events", []) if "fixed" in e]
-            out.append(Finding(
-                f"dependency.{v['id']}", "deps", sev,
-                f"{dep.name} {dep.version}: {detail.get('summary') or v['id']}", dep.path, dep.line,
-                f"{dep.name}=={dep.version}", f"{v['id']} affects {dep.name} {dep.version}.",
-                f"Upgrade to {fixed[-1]} or later." if fixed else "No fixed version is listed yet; see the advisory.",
-                ", ".join(a for a in detail.get("aliases", []) if a.startswith("CVE")) or v["id"],
-                ["dependency"]))
+            seen = advisories.setdefault(key, {"ids": [], "cve": cves[0] if cves else "", "summary": "",
+                                               "severity": None, "fixed": []})
+            seen["ids"].append(v["id"])
+            seen["summary"] = seen["summary"] or detail.get("summary") or ""
+            if sev and (seen["severity"] is None or sev > seen["severity"]):
+                seen["severity"] = sev
+            seen["fixed"] += fixed
+        if not advisories:
+            continue
+        items = sorted(advisories.values(), key=lambda a: -(a["severity"] or Severity.HIGH))
+        worst = max((a["severity"] or Severity.HIGH) for a in items)
+        needed = max((max(a["fixed"], key=_version_key) for a in items if a["fixed"]), key=_version_key, default=None)
+        n = len(items)
+        lines = [f"- {a['cve'] or a['ids'][0]} ({(a['severity'] or Severity.HIGH).label}): "
+                 f"{a['summary'] or 'see the advisory'}" for a in items]
+        out.append(Finding(
+            "dependency.known-vulnerabilities", "deps", worst,
+            f"{dep.name} {dep.version} has {n} known vulnerabilit{'y' if n == 1 else 'ies'}",
+            dep.path, dep.line, f"{dep.name}=={dep.version}",
+            f"{n} published advisor{'y' if n == 1 else 'ies'} affect {dep.name} {dep.version}:\n" + "\n".join(lines),
+            f"Upgrade to {dep.name} {needed} or later; that version fixes all of them." if needed
+            else "No fixed version is listed yet; see the advisories.",
+            ", ".join(sorted({a["cve"] for a in items if a["cve"]})) or ", ".join(a["ids"][0] for a in items),
+            ["dependency"]))
     return out

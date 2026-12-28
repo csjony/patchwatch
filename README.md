@@ -35,6 +35,7 @@ The [dashboard demo](https://csjony.github.io/patchwatch/) is built by CI from t
 - Checks aimed at AI-written code: invented package names checked against PyPI and npm (the slopsquatting risk), write routes with no auth dependency, and "TODO: add auth" notes that shipped.
 - Single sign-on with OpenID Connect and PKCE, roles from the provider's groups, and server secrets that are only ever named by reference (file, Vault, AWS Secrets Manager), rotated without a restart and redacted from logs.
 - A pull-request gate that fails only on what the change introduced, with SARIF so findings show on the changed lines.
+- Noise kept down: known vulnerabilities from OSV.dev are grouped per package into one finding with the single upgrade that fixes them all, and the same flaw listed twice (GHSA and PYSEC) is counted once.
 
 **Code worth reading**
 

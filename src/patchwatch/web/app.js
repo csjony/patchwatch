@@ -71,14 +71,14 @@ function detail() {
     <span class="sev ${i.severity}">${i.severity}</span> <span class="status ${i.status}">${i.status.replace("_", " ")}</span>
     <h2>${esc(i.title)}</h2>
     <div class="code"><span class="ln">${i.line}</span>${esc(i.snippet)}</div>
-    <p class="small">${esc(i.message)}</p>
+    <p class="small" style="white-space:pre-line">${esc(i.message)}</p>
     ${i.fix ? `<p class="small"><b>Fix:</b> ${esc(i.fix)}</p>` : ""}
     <dl class="kv"><dt>File</dt><dd class="mono">${esc(i.path)}:${i.line}</dd><dt>Rule</dt><dd class="mono">${esc(i.rule_id)}</dd>
       <dt>Scanner</dt><dd>${SCANNER[i.scanner] || esc(i.scanner)}</dd>${i.cwe ? `<dt>Reference</dt><dd>${esc(i.cwe)}</dd>` : ""}
       <dt>First found</dt><dd>${day(i.first_seen)}</dd><dt>Deadline</dt><dd class="${i.overdue ? "due late" : ""}">${day(i.due)}${i.overdue ? " (overdue)" : ""}</dd>
       ${i.reason ? `<dt>Reason</dt><dd>${esc(i.reason)}</dd>` : ""}</dl>
     <h3>History</h3>
-    <ol class="timeline">${i.events.map((e) => `<li class="${e.kind}"><time>${day(e.at)}</time>${EVENT[e.kind] || esc(e.kind)}${e.actor && e.actor !== "patchwatch" ? ` by ${esc(e.actor)}` : ""}${e.note ? `: ${esc(e.note)}` : ""}</li>`).join("")}</ol>
+    <ol class="timeline">${i.events.map((e) => `<li class="${e.kind}"><time>${day(e.at)}</time>${EVENT[e.kind] || esc(e.kind)}${e.actor && e.actor !== "patchwatch" ? ` by ${esc(e.actor)}` : ""}${e.note ? (/^(Found|Gone|Back) in /.test(e.note) ? ` in ${esc(e.note.replace(/^\w+ in /, ""))}` : `: ${esc(e.note)}`) : ""}</li>`).join("")}</ol>
     ${canTriage ? `<form class="triage" id="triage">
       <label for="reason">Reviewer decision</label>
       <textarea id="reason" placeholder="Why? A reason is required and kept in the history." required></textarea>

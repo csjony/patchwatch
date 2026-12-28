@@ -112,16 +112,27 @@ def test_deps_flags_missing_new_and_vulnerable_packages(write):
     root = write("web/package.json", json.dumps({"dependencies": {"express": "4.17.1", "left-padd": "^1.0.0"}}))
     client = fake_registry(
         {"requests": "2012-01-01T00:00:00Z", "freshpkg": "2026-12-20T00:00:00Z", "express": "2010-12-29T00:00:00Z"},
-        {"requests": [{"id": "GHSA-9wx4-h78v-vm56", "summary": "Session verify flag not kept",
-                       "aliases": ["CVE-2024-35195"], "database_specific": {"severity": "MODERATE"},
-                       "affected": [{"ranges": [{"events": [{"introduced": "0"}, {"fixed": "2.32.0"}]}]}]}]},
+        {"requests": [
+            {"id": "GHSA-9wx4-h78v-vm56", "summary": "Session verify flag not kept",
+             "aliases": ["CVE-2024-35195"], "database_specific": {"severity": "MODERATE"},
+             "affected": [{"ranges": [{"events": [{"introduced": "0"}, {"fixed": "2.32.0"}]}]}]},
+            # The same flaw again under its PYSEC id: merged, not counted twice.
+            {"id": "PYSEC-2024-99", "aliases": ["CVE-2024-35195"],
+             "affected": [{"ranges": [{"events": [{"introduced": "0"}, {"fixed": "2.32.0"}]}]}]},
+            {"id": "GHSA-j8r2-6x86-q33q", "summary": "Proxy-Authorization header leaked on redirect",
+             "aliases": ["CVE-2024-47081"], "database_specific": {"severity": "HIGH"},
+             "affected": [{"ranges": [{"events": [{"introduced": "0"}, {"fixed": "2.32.4"}]}]}]},
+        ]},
     )
     found = deps.scan(root, client, now=dt.datetime(2026, 12, 25, tzinfo=dt.UTC))
     by_rule = {f.rule_id: f for f in found}
-    assert set(by_rule) == {"dependency.not-on-registry", "dependency.brand-new", "dependency.GHSA-9wx4-h78v-vm56"}
+    assert set(by_rule) == {"dependency.not-on-registry", "dependency.brand-new", "dependency.known-vulnerabilities"}
     assert sorted(f.snippet for f in found if f.rule_id == "dependency.not-on-registry") == ["fastapi-auth-guard", "left-padd"]
-    vuln = by_rule["dependency.GHSA-9wx4-h78v-vm56"]
-    assert vuln.severity is Severity.MEDIUM and vuln.cwe == "CVE-2024-35195" and "2.32.0" in vuln.fix
+    vuln = by_rule["dependency.known-vulnerabilities"]
+    # One finding for the package: the worst severity, both CVEs, one upgrade that fixes both.
+    assert vuln.title == "requests 2.31.0 has 2 known vulnerabilities"
+    assert vuln.severity is Severity.HIGH and vuln.cwe == "CVE-2024-35195, CVE-2024-47081"
+    assert "2.32.4" in vuln.fix and "2.32.0" not in vuln.fix
 
 
 @pytest.mark.skipif(not semgrep.available(), reason="semgrep not installed")
