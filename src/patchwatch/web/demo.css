@@ -158,3 +158,9 @@ td .path { font: 12px var(--mono); color: var(--muted); display: block; margin-t
 @media (max-width: 860px) { .flow { grid-template-columns: 1fr 1fr; } }
 .flow div { background: var(--panel-2); border-radius: 10px; padding: 10px 12px; font-size: 13px; }
 .flow b { display: block; font-size: 14px; margin-bottom: 2px; }
+.layout > * { min-width: 0; }
+.layout table td { overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  .layout table th:nth-child(3), .layout table td:nth-child(3) { display: none; }
+  header.top nav { margin-left: 0; gap: 12px; flex-wrap: wrap; }
+}
