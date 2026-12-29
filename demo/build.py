@@ -59,7 +59,7 @@ def main(out: Path) -> None:
         if commit == "b7d40e1":
             triage(store, at)
         last = result
-    issues = [i.as_dict(NOW) for i in store.issues("notes-app")]
+    issues = [with_context(i.as_dict(NOW), work) for i in store.issues("notes-app")]
     data = {
         "version": __version__, "project": "notes-app", "now": NOW.isoformat(),
         "sla_days": {s.label: d for s, d in SLA_DAYS.items()},
@@ -74,6 +74,20 @@ def main(out: Path) -> None:
     (out / "patchwatch.sarif").write_text(json.dumps(to_sarif(last.findings), indent=1))
     counts = {k: sum(i["status"] == k for i in issues) for k in ("open", "fixed", "accepted", "false_positive")}
     print(f"wrote {out}: {len(issues)} findings tracked {counts}; scans {[(s['new'], s['fixed'], s['reopened']) for s in scans]}")
+
+
+def with_context(issue: dict, work: Path, around: int = 3) -> dict:
+    """Adds the lines around a finding that is still in the code, so the page can show it in place."""
+    src = work / issue["path"]
+    if issue["status"] == "fixed" or not src.is_file():
+        return issue
+    lines = src.read_text(errors="replace").splitlines()
+    n = issue["line"]
+    if not 1 <= n <= len(lines):
+        return issue
+    start = max(1, n - around)
+    issue["context"] = {"start": start, "lines": lines[start - 1 : min(len(lines), n + around)]}
+    return issue
 
 
 def triage(store: Store, at: dt.datetime) -> None:

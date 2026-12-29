@@ -80,11 +80,29 @@ function summary() {
     </div>`;
 }
 
+// The search box also takes filters, like "severity:high is:open file:api/main.py".
+const QUERY_KEYS = { severity: "severity", sev: "severity", is: "status", status: "status", scanner: "scanner", file: "path", path: "path", rule: "rule_id" };
+const STATUS_WORDS = { open: "open", fixed: "fixed", accepted: "accepted", "false-positive": "false_positive", fp: "false_positive" };
+function parseQuery(raw) {
+  const filters = []; const words = [];
+  for (const tok of raw.toLowerCase().split(/\s+/).filter(Boolean)) {
+    const m = tok.match(/^([a-z]+):(.+)$/);
+    if (m && QUERY_KEYS[m[1]]) filters.push([QUERY_KEYS[m[1]], m[1] === "is" || m[1] === "status" ? (STATUS_WORDS[m[2]] || m[2]) : m[2]]);
+    else words.push(tok);
+  }
+  return { filters, text: words.join(" ") };
+}
 function matches(i, skip) {
-  const q = state.q.toLowerCase();
-  return (skip === "status" || !state.status || i.status === state.status) && (skip === "sev" || !state.sev || i.severity === state.sev)
+  const { filters, text } = parseQuery(state.q);
+  const byQuery = filters.every(([k, v]) => {
+    const have = String(i[k] ?? "").toLowerCase();
+    if (k === "scanner") return have === v || String(SCANNER[i.scanner] || "").toLowerCase().startsWith(v);
+    return k === "path" || k === "rule_id" ? have.includes(v) : have === v;
+  });
+  const queryHasStatus = filters.some(([k]) => k === "status");
+  return (skip === "status" || !state.status || queryHasStatus || i.status === state.status) && (skip === "sev" || !state.sev || i.severity === state.sev)
     && (skip === "scanner" || !state.scanner || i.scanner === state.scanner) && (skip === "file" || !state.file || i.path === state.file)
-    && (!q || `${i.title} ${i.path} ${i.rule_id} ${i.cwe}`.toLowerCase().includes(q));
+    && byQuery && (!text || `${i.title} ${i.path} ${i.rule_id} ${i.cwe}`.toLowerCase().includes(text));
 }
 const visible = () => data.issues.filter((i) => matches(i))
   .sort((a, b) => SEV.indexOf(a.severity) - SEV.indexOf(b.severity) || (b.overdue - a.overdue) || a.path.localeCompare(b.path) || a.line - b.line);
@@ -115,7 +133,10 @@ function facets() {
 
 function rows() {
   const list = visible();
-  $("#list-count").textContent = `${plural(list.length, "finding")}${state.status ? " · " + STATUS.find(([k]) => k === state.status)[1].toLowerCase() : ""}`;
+  const qStatus = parseQuery(state.q).filters.find(([k]) => k === "status")?.[1];
+  const shownStatus = qStatus || state.status;
+  const statusLabel = STATUS.find(([k]) => k === shownStatus)?.[1];
+  $("#list-count").textContent = `${plural(list.length, "finding")}${shownStatus ? " · " + (statusLabel || shownStatus).toLowerCase() : ""}`;
   $("#rows").innerHTML = list.length ? list.map((i) => `<li class="row ${i.severity}${state.sel === i.id ? " sel" : ""}">
     <button class="row-btn" data-id="${i.id}" aria-current="${state.sel === i.id}">
       <span class="glyph ${i.severity}" title="${i.severity}">${icon(SEV_ICON[i.severity], "")}</span>
@@ -127,6 +148,25 @@ function rows() {
 }
 
 // A dependency finding lists its advisories one per line: "- ID (severity): summary".
+// The code around a finding, with the finding written in under its line, as code review tools do.
+// Falls back to the single flagged line when the surrounding code isn't known (e.g. a fixed finding).
+function codeBlock(i) {
+  const ctx = i.context;
+  if (!ctx || !ctx.lines?.length) {
+    return `<div class="code" role="group" tabindex="0" aria-label="The flagged line"><span class="ln">${i.line}</span><code>${esc(i.snippet)}</code></div>`;
+  }
+  const rows = ctx.lines.map((text, k) => {
+    const n = ctx.start + k;
+    const hit = n === i.line;
+    const row = `<div class="cl${hit ? " hit" : ""}"><span class="ln">${n}</span><code>${esc(text) || " "}</code></div>`;
+    if (!hit) return row;
+    const sev = SEV.includes(i.severity) ? i.severity : "medium";
+    return `${row}<div class="annot ${sev}" role="note"><span class="a-sev">${sevTag(i.severity)}</span><p>${esc(i.message && !advisories(i.message) ? i.message : i.title)}</p><span class="a-rule mono">${esc(i.rule_id)}</span></div>`;
+  }).join("");
+  return `<div class="src-file"><div class="src-head mono">${icon("file-code")}${esc(i.path)}<span>lines ${ctx.start}–${ctx.start + ctx.lines.length - 1}</span></div>
+    <div class="code ctx" role="group" tabindex="0" aria-label="${esc(i.path)}, lines ${ctx.start} to ${ctx.start + ctx.lines.length - 1}, with the finding on line ${i.line}">${rows}</div></div>`;
+}
+
 function advisories(msg) {
   const lines = msg.split("\n");
   const items = lines.map((l) => l.match(/^- (\S+) \((\w+)\): (.*)$/)).filter(Boolean);
@@ -146,12 +186,12 @@ function detail() {
     <div class="d-tags">${sevTag(i.severity)}<span class="status ${i.status}">${STATUS.find(([k]) => k === i.status)?.[1] || i.status}</span><span class="d-due${i.overdue && i.status === "open" ? " late" : ""}">${icon("clock")}${dueText(i)}</span></div>
     <h2 id="d-title" tabindex="-1">${esc(i.title)}</h2>
     <p class="d-where mono">${esc(i.path)}:${i.line} · ${esc(i.rule_id)}</p>
-    <div class="code" role="group" tabindex="0" aria-label="The flagged line"><span class="ln">${i.line}</span><code>${esc(i.snippet)}</code></div>
+    ${codeBlock(i)}
     ${adv ? `<p class="d-msg">${esc(adv.intro)}</p>
       <table class="adv"><caption class="vh">Advisories</caption><thead><tr><th>Advisory</th><th>Severity</th><th>What it allows</th></tr></thead><tbody>
       ${shown.map((a) => `<tr><td class="mono">${esc(a.id)}</td><td>${SEV.includes(a.sev) ? sevTag(a.sev) : esc(a.sev)}</td><td>${esc(a.text)}</td></tr>`).join("")}</tbody></table>
       ${adv.items.length > 5 ? `<button class="link" id="more">${state.more ? "Show fewer" : `Show all ${adv.items.length} advisories`}</button>` : ""}`
-      : `<p class="d-msg">${esc(i.message)}</p>`}
+      : i.context ? "" : `<p class="d-msg">${esc(i.message)}</p>`}
     ${i.fix ? `<div class="fix">${icon("circle-check", "")}<div><b>Fix</b><p>${esc(i.fix)}</p></div></div>` : ""}
     <dl class="kv"><dt>Scanner</dt><dd>${SCANNER[i.scanner] || esc(i.scanner)}</dd>${i.cwe && !adv ? `<dt>Reference</dt><dd>${esc(i.cwe)}</dd>` : ""}
       <dt>First found</dt><dd>${day(i.first_seen)}</dd><dt>Deadline</dt><dd class="${i.overdue ? "late" : ""}">${day(i.due)}</dd>

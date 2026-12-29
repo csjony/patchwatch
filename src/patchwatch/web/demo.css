@@ -273,3 +273,21 @@ main { padding: 18px 24px 48px; outline: none; }
   .kv { grid-template-columns: 100px 1fr; }
 }
 .panes > * { min-width: 0; }
+
+/* code around a finding, with the finding written in under its line */
+.src-file { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; margin: 14px 0 4px; }
+.src-head { display: flex; align-items: center; gap: 8px; padding: 8px 12px; font-size: 12.5px; color: var(--ink2, #475467); background: var(--bg2, #f6f7f9); border-bottom: 1px solid var(--line); }
+.src-head .i, .src-head svg { width: 15px; height: 15px; }
+.src-head span { margin-left: auto; color: var(--ink3, #667085); font-family: var(--sans, inherit); }
+.code.ctx { display: block; border-radius: 0; padding: 6px 0; }
+.code.ctx .cl { display: flex; min-width: max-content; }
+.code.ctx .ln { padding: 1px 10px 1px 12px; min-width: 44px; text-align: right; border-right: 0; background: transparent; color: #7a8696; }
+.code.ctx code { padding: 1px 14px; }
+.code.ctx .cl.hit { background: rgba(249, 112, 102, .16); box-shadow: inset 3px 0 0 #f97066; }
+.code.ctx .cl.hit .ln { color: #fecdca; }
+.annot { display: flex; align-items: flex-start; gap: 10px; margin: 4px 12px 6px 56px; padding: 10px 12px; background: #fff; color: var(--ink, #101828); border-radius: 8px; border: 1px solid #fda29b; font-family: var(--sans, inherit); white-space: normal; max-width: 720px; }
+.annot.high { border-color: #fec84b; } .annot.medium { border-color: #fedf89; } .annot.low { border-color: #d0d5dd; }
+.annot p { margin: 0; font-size: 13.5px; line-height: 1.45; flex: 1; }
+.annot p b { font-weight: 600; margin-right: 4px; }
+.annot .a-rule { font-size: 11.5px; color: var(--ink3, #667085); align-self: center; white-space: nowrap; }
+@media (max-width: 720px) { .annot { margin-left: 12px; flex-wrap: wrap; } .annot .a-rule { width: 100%; } }
