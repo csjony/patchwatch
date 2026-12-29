@@ -128,5 +128,7 @@ def test_dashboard_page_and_assets(client):
     page = client.get("/")
     assert page.status_code == 200 and "window.PATCHWATCH_API" in page.text
     assert client.get("/app.js").status_code == 200
+    assert client.get("/fonts/geist-sans-latin-400-normal.woff2").status_code == 200
+    assert client.get("/fonts/LICENSE-lucide.txt").status_code == 404
     assert client.get("/healthz").json() == {"status": "ok"}
     assert client.get("/secrets.txt").status_code == 404

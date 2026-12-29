@@ -21,7 +21,7 @@
 
 > Portfolio project, built with AI-assisted engineering. The sample app it scans is deliberately insecure, and its people and credentials are made up.
 
-![Patchwatch walkthrough: the dashboard, a finding with its fix and history, a reopened finding, an accepted risk and the fixes](docs/walkthrough.gif)
+![Patchwatch walkthrough: findings with their code and advisories, a reopened finding, the phone layout, the scans, the pull request check and an accepted risk](docs/walkthrough.gif)
 
 Code assistants write working code quickly, and they repeat the same security mistakes: SQL built from strings, routes with no authentication, secrets pasted into source, package names that don't exist, JWTs decoded without checking the signature. Patchwatch looks for those, and then does what a one-off scanner doesn't: it follows each finding across commits until it's fixed, gives it a deadline by severity, and lets a reviewer accept a risk until a date or dismiss a false positive, always with a reason that stays in the history.
 

@@ -70,6 +70,7 @@ def main(out: Path) -> None:
     (out / "data.json").write_text(json.dumps(data, indent=1))
     for name in ("index.html", "app.js", "demo.css"):  # the dashboard the server itself serves
         shutil.copy(ROOT / "src" / "patchwatch" / "web" / name, out / name)
+    shutil.copytree(ROOT / "src" / "patchwatch" / "web" / "fonts", out / "fonts", dirs_exist_ok=True)
     (out / "patchwatch.sarif").write_text(json.dumps(to_sarif(last.findings), indent=1))
     counts = {k: sum(i["status"] == k for i in issues) for k in ("open", "fixed", "accepted", "false_positive")}
     print(f"wrote {out}: {len(issues)} findings tracked {counts}; scans {[(s['new'], s['fixed'], s['reopened']) for s in scans]}")

@@ -115,6 +115,13 @@ def create_app(store: Store | None = None) -> FastAPI:
             raise HTTPException(422, str(e)) from None
         return issue.as_dict(dt.datetime.now(dt.UTC))
 
+    @app.get("/fonts/{name}", include_in_schema=False)
+    def font(name: str) -> FileResponse:
+        path = WEB / "fonts" / name
+        if not name.endswith(".woff2") or "/" in name or not path.is_file():
+            raise HTTPException(404)
+        return FileResponse(path, media_type="font/woff2")
+
     # Last, so it doesn't shadow the routes above.
     @app.get("/{name}", include_in_schema=False)
     def asset(name: str) -> FileResponse:
