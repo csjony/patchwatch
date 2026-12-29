@@ -30,13 +30,16 @@ from patchwatch.store import ACCEPTED, FALSE_POSITIVE, Store
 ROOT = Path(__file__).resolve().parents[1]
 EXAMPLES = ROOT / "examples"
 DAY = dt.timedelta(days=1)
-T1 = dt.datetime(2026, 12, 1, 10, tzinfo=dt.UTC)
+# The first scan is 15 days before the build, so "today" on the page is the day the page was built and the
+# deadlines read the same on every build (CI rebuilds the page daily).
+_BUILT = dt.datetime.now(dt.UTC).replace(hour=10, minute=0, second=0, microsecond=0)
+T1 = _BUILT - 15 * dt.timedelta(days=1)
 STAGES = [
     ("a1f3c92", "The assistant's first version", None, T1),
     ("b7d40e1", "A developer fixes the findings", "2-fixes.patch", T1 + 6 * DAY),
     ("c2e95ab", "The assistant adds search", "3-search.patch", T1 + 13 * DAY),
 ]
-NOW = T1 + 15 * DAY  # "today" on the page: the day after the third scan, the same on every build
+NOW = T1 + 15 * DAY  # "today" on the page: two days after the third scan
 
 
 def main(out: Path) -> None:
