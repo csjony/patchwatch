@@ -63,6 +63,14 @@ def test_undeclared_import_is_reported_once(write):
     assert [f.title for f in found] == ["`requests_magic` is imported but never declared"]
 
 
+def test_scanning_a_folder_of_a_repository_uses_the_repositorys_manifest(write):
+    write("pyproject.toml", '[project]\ndependencies = ["httpx>=0.28"]\n')
+    root = write("src/app.py", "import httpx\n")
+    assert rules(ai.scan(root / "src")) == ["ai.undeclared-import"]  # no repository here: nothing above counts
+    (root / ".git").mkdir()
+    assert ai.scan(root / "src") == []
+
+
 def test_write_routes_need_auth_unless_public_by_design(write):
     root = write("api.py", '''
 from fastapi import Depends, FastAPI

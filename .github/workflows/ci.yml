@@ -23,6 +23,8 @@ jobs:
       - run: ruff check .
       - run: mypy
       - run: pytest -q
+      - name: Patchwatch passes its own gate
+        run: patchwatch scan src --fail-on high
 
   postgres:
     name: Store and API on PostgreSQL

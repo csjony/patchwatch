@@ -24,7 +24,7 @@ from .secrets import redact
 
 WRITE_METHODS = {"post", "put", "patch", "delete"}
 # Routes that are public by design: signing up, signing in, resetting a password, webhooks.
-PUBLIC_ROUTE = re.compile(r"(?i)(register|sign_?up|log_?in|sign_?in|token|reset|forgot|verify_email|webhook|health)")
+PUBLIC_ROUTE = re.compile(r"(?i)(register|sign_?up|log_?in|log_?out|sign_?out|sign_?in|token|reset|forgot|verify_email|webhook|health)")
 # What makes a route authenticated: a dependency with one of these names, a credential read from
 # the request, or a check in the body. A parameter that is merely called `user` is usually the
 # body of a create call, and a `session` is usually the database's, so neither is enough.
@@ -54,7 +54,7 @@ PIP_NAMES = {
 
 def declared_packages(root: Path) -> set[str]:
     names: set[str] = set()
-    files = list(tree(root))
+    files = [*tree(root), *_manifests_above(root)]
     for req in (p for p in files if p.match("requirements*.txt")):
         for line in req.read_text(errors="ignore").splitlines():
             line = line.split("#")[0].strip()
@@ -73,6 +73,14 @@ def declared_packages(root: Path) -> set[str]:
         names |= {_norm(n) for n in data.get("tool", {}).get("poetry", {}).get("dependencies", {})}
         names |= {_norm(re.split(r"[\s<>=!~\[;]", d)[0]) for d in deps}
     return names
+
+
+def _manifests_above(root: Path) -> list[Path]:
+    """Manifests between the scanned folder and the top of its repository: `scan src` needs the one beside src."""
+    here = root.resolve()
+    top = next((d for d in [here, *here.parents] if (d / ".git").exists()), here)
+    above = [d for d in here.parents if d == top or top in d.parents]
+    return [p for d in above for p in [d / "pyproject.toml", *d.glob("requirements*.txt")] if p.is_file()]
 
 
 def _norm(name: str) -> str:
