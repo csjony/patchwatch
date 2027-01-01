@@ -51,12 +51,15 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--out", type=Path)
     s.add_argument("--baseline", type=Path, help="JSON output from the target branch")
     s.add_argument("--fail-on", default="high", choices=["low", "medium", "high", "critical", "never"])
+    s.add_argument("--allow-skipped", action="store_true",
+                   help="pass even if a scanner couldn't finish (by default that exits with 3)")
     u = sub.add_parser("upload", help="send a JSON scan to a Patchwatch server")
     u.add_argument("file", type=Path)
     u.add_argument("--server", required=True)
     u.add_argument("--project", required=True)
     u.add_argument("--commit", required=True)
     u.add_argument("--label", default="")
+    u.add_argument("--fail-on", default="high", choices=["low", "medium", "high", "critical", "never"])
     v = sub.add_parser("serve", help="run the dashboard and API")
     v.add_argument("--host", default="127.0.0.1")
     v.add_argument("--port", type=int, default=8000)
@@ -65,11 +68,12 @@ def main(argv: list[str] | None = None) -> int:
     if a.cmd == "scan":
         result = run(a.path, a.only)
         for name, why in result.skipped.items():
-            print(f"warning: {name} scanner skipped: {why}", file=sys.stderr)
+            print(f"warning: the {name} scanner didn't finish: {why}", file=sys.stderr)
         if a.format == "table":
             text = table(result.findings, color=a.out is None and sys.stdout.isatty())
         elif a.format == "json":
-            text = json.dumps({"findings": [f.to_dict() for f in result.findings], "skipped": result.skipped}, indent=2)
+            text = json.dumps({"findings": [f.to_dict() for f in result.findings], "completed": result.completed,
+                               "skipped": result.skipped}, indent=2)
         else:
             text = json.dumps(to_sarif(result.findings), indent=2)
         if a.out:
@@ -81,7 +85,13 @@ def main(argv: list[str] | None = None) -> int:
         blocking = gate(result.findings, a.baseline, a.fail_on)
         if blocking:
             print(f"\n{len(blocking)} new finding(s) at {a.fail_on} or above.", file=sys.stderr)
-        return 1 if blocking else 0
+            return 1
+        if result.skipped and not a.allow_skipped:
+            # A gate that passes because a scanner crashed is worse than no gate.
+            print(f"\nNot passing: {', '.join(result.skipped)} didn't finish. Use --allow-skipped to pass anyway.",
+                  file=sys.stderr)
+            return 3
+        return 0
 
     if a.cmd == "upload":
         import httpx
@@ -90,10 +100,15 @@ def main(argv: list[str] | None = None) -> int:
         if not token:
             print("PATCHWATCH_TOKEN is not set", file=sys.stderr)
             return 2
-        body = {"commit": a.commit, "label": a.label, "findings": json.loads(a.file.read_text())["findings"]}
+        scan = json.loads(a.file.read_text())
+        findings = [{k: v for k, v in f.items() if k != "fingerprint"} for f in scan["findings"]]
+        body = {"commit": a.commit, "label": a.label, "findings": findings, "completed": scan.get("completed"),
+                "fail_on": a.fail_on}
         r = httpx.post(f"{a.server.rstrip('/')}/api/projects/{a.project}/scans", json=body,
                        headers={"authorization": f"Bearer {token}"}, timeout=60)
-        r.raise_for_status()
+        if r.is_error:
+            print(f"The server answered {r.status_code}: {r.text[:500]}", file=sys.stderr)
+            return 2
         res = r.json()
         print(f"{res['new']} new, {res['reopened']} reopened, {res['fixed']} fixed, {res['still_open']} still open")
         return 0 if res["passed"] else 1

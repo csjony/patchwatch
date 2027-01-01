@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from ..models import Finding, Severity
+from .secrets import redact
 
 
 def rules_dir() -> Path:
@@ -81,4 +82,5 @@ def _source_line(root: Path, path: Path, line: int) -> str:
         lines = (root / path).read_text(errors="ignore").splitlines()
     except OSError:
         return ""
-    return lines[line - 1].strip()[:200] if 0 < line <= len(lines) else ""
+    # Masked before it's cut to length, so a credential can't survive as half of itself.
+    return redact(lines[line - 1]).strip()[:200] if 0 < line <= len(lines) else ""

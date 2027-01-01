@@ -7,7 +7,12 @@ project all work with only an issuer URL, a client id and a client secret refere
 Roles come from the `groups` claim:
     PATCHWATCH_ADMIN_GROUPS     can do everything
     PATCHWATCH_REVIEWER_GROUPS  can accept risks and mark false positives
-    anyone else who signs in    can read findings
+    PATCHWATCH_VIEWER_GROUPS    can read findings
+    PATCHWATCH_ALLOWED_DOMAINS  people with a verified address at these domains can read findings
+
+With neither of the last two set, everyone the provider signs in can read, which is right for a
+company's own Okta or Keycloak. It isn't for a provider anyone can have an account with, so the
+server won't start with one of those until one of the two is set.
 """
 
 from __future__ import annotations
@@ -37,6 +42,14 @@ class User:
     role: Role
 
 
+class NotAllowed(Exception):
+    """Signed in at the provider, but not someone this server is for."""
+
+
+# Anyone can have an account with these, so "signed in" alone says nothing.
+OPEN_PROVIDERS = ("accounts.google.com", "login.microsoftonline.com/common", "login.microsoftonline.com/consumers")
+
+
 def _groups(var: str) -> set[str]:
     return {g.strip() for g in os.environ.get(var, "").split(",") if g.strip()}
 
@@ -50,12 +63,26 @@ def role_for(groups: list[str] | None) -> Role:
     return Role.VIEWER
 
 
+def _may_read(claims: dict[str, Any], groups: list[str]) -> bool:
+    viewers, domains = _groups("PATCHWATCH_VIEWER_GROUPS"), {d.lower() for d in _groups("PATCHWATCH_ALLOWED_DOMAINS")}
+    if not viewers and not domains:
+        return True
+    domain = str(claims.get("email", "")).rpartition("@")[2].lower()
+    return bool(set(groups) & viewers) or (claims.get("email_verified") is True and domain in domains)
+
+
 def user_from_claims(claims: dict[str, Any]) -> User:
+    groups = claims.get("groups") or []
+    if isinstance(groups, str):  # some providers send a single group as a plain string
+        groups = [groups]
+    role = role_for(groups)
+    if role is Role.VIEWER and not _may_read(claims, groups):
+        raise NotAllowed(f"subject {claims['sub']} is in no allowed group or domain")
     return User(
         sub=str(claims["sub"]),
         email=str(claims.get("email", "")),
         name=str(claims.get("name") or claims.get("email") or claims["sub"]),
-        role=role_for(claims.get("groups")),
+        role=role,
     )
 
 
@@ -64,6 +91,9 @@ def oidc_client() -> Any:
     issuer = os.environ.get("PATCHWATCH_OIDC_ISSUER")
     if not issuer:
         return None
+    if any(p in issuer for p in OPEN_PROVIDERS) and not (
+            _groups("PATCHWATCH_VIEWER_GROUPS") or _groups("PATCHWATCH_ALLOWED_DOMAINS")):
+        raise RuntimeError(f"anyone can sign in at {issuer}: set PATCHWATCH_ALLOWED_DOMAINS or PATCHWATCH_VIEWER_GROUPS")
     from authlib.integrations.starlette_client import OAuth
 
     oauth = OAuth()

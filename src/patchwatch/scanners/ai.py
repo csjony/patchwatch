@@ -19,12 +19,23 @@ import tomllib
 from pathlib import Path
 
 from ..models import Finding, Severity
-from . import rel, walk
+from . import rel, tree, walk
+from .secrets import redact
 
 WRITE_METHODS = {"post", "put", "patch", "delete"}
 # Routes that are public by design: signing up, signing in, resetting a password, webhooks.
 PUBLIC_ROUTE = re.compile(r"(?i)(register|sign_?up|log_?in|sign_?in|token|reset|forgot|verify_email|webhook|health)")
-AUTH_HINT = re.compile(r"(?i)(auth|user|current|token|session|permission|require|login|principal|api_key)")
+# What makes a route authenticated: a dependency with one of these names, a credential read from
+# the request, or a check in the body. A parameter that is merely called `user` is usually the
+# body of a create call, and a `session` is usually the database's, so neither is enough.
+AUTH_DEPENDENCY = re.compile(
+    r"(?i)\b(Depends|Security)\([^)]*(auth|user|current|token|permission|require|login|principal|role|api_?key)")
+AUTH_TYPE = re.compile(r"(?i)(current_?user|auth|principal|logged_?in|permission)")
+AUTH_PARAM = re.compile(r"(?i)^(token|api_?key|authorization|credentials|current_user|x_.*(signature|token|key))$")
+AUTH_IN_BODY = re.compile(
+    r"(?i)(current_user|request\.user|\bg\.user|session\[|session\.get|"
+    r"\b(authenticate|authori[sz]e)\w*\(|\b(require|verify|check|ensure)_\w*(auth|user|token|perm|role|login|admin|signature|access)\w*\()")
+AUTH_DECORATOR = re.compile(r"(?i)(dependencies\s*=|login_required|auth|permission|protected|require)")
 UNFINISHED = re.compile(
     r"(?ix)(\#|//|/\*|\"\"\"|''')\s*.*?("
     r"(todo|fixme|xxx)\b.*\b(auth|authori[sz]|validat|saniti[sz]|escape|secur|verif|permission|rate.?limit|csrf)"
@@ -43,12 +54,13 @@ PIP_NAMES = {
 
 def declared_packages(root: Path) -> set[str]:
     names: set[str] = set()
-    for req in root.rglob("requirements*.txt"):
+    files = list(tree(root))
+    for req in (p for p in files if p.match("requirements*.txt")):
         for line in req.read_text(errors="ignore").splitlines():
             line = line.split("#")[0].strip()
             if line and not line.startswith("-"):
                 names.add(_norm(re.split(r"[\s<>=!~\[;]", line)[0]))
-    for pp in root.rglob("pyproject.toml"):
+    for pp in (p for p in files if p.name == "pyproject.toml"):
         try:
             data = tomllib.loads(pp.read_text())
         except (tomllib.TOMLDecodeError, OSError):
@@ -56,6 +68,9 @@ def declared_packages(root: Path) -> set[str]:
         deps = list(data.get("project", {}).get("dependencies", []))
         for extra in data.get("project", {}).get("optional-dependencies", {}).values():
             deps += extra
+        for group in data.get("dependency-groups", {}).values():
+            deps += [d for d in group if isinstance(d, str)]
+        names |= {_norm(n) for n in data.get("tool", {}).get("poetry", {}).get("dependencies", {})}
         names |= {_norm(re.split(r"[\s<>=!~\[;]", d)[0]) for d in deps}
     return names
 
@@ -65,9 +80,9 @@ def _norm(name: str) -> str:
 
 
 def local_modules(root: Path) -> set[str]:
-    mods = {p.stem for p in root.rglob("*.py")}
-    mods |= {p.name for p in root.rglob("*") if p.is_dir() and (p / "__init__.py").exists()}
-    return mods
+    # Through tree(), so a virtualenv in the folder doesn't make every installed package look local.
+    files = [p for p in tree(root) if p.suffix == ".py"]
+    return {p.stem for p in files} | {d.name for p in files for d in p.relative_to(root).parents if d.name}
 
 
 def scan(root: Path) -> list[Finding]:
@@ -82,15 +97,16 @@ def scan(root: Path) -> list[Finding]:
         if path.suffix != ".py":
             continue
         try:
-            tree = ast.parse(text)
+            parsed = ast.parse(text)
         except SyntaxError:
             continue
         lines = text.splitlines()
-        for node in ast.walk(tree):
+        guarded = _guarded_routers(parsed)
+        for node in ast.walk(parsed):
             if isinstance(node, ast.Import | ast.ImportFrom):
                 out += _imports(root, path, node, lines, declared, local, stdlib, reported)
             elif isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
-                out += _write_route(root, path, node, lines)
+                out += _write_route(root, path, node, lines, guarded)
             elif isinstance(node, ast.ExceptHandler) and _swallows(node):
                 out.append(Finding(
                     "ai.swallowed-exception", "ai", Severity.LOW, "Errors are caught and ignored",
@@ -109,7 +125,7 @@ def scan(root: Path) -> list[Finding]:
 
 
 def _line(lines: list[str], n: int) -> str:
-    return lines[n - 1].strip()[:200] if 0 < n <= len(lines) else ""
+    return redact(lines[n - 1]).strip()[:200] if 0 < n <= len(lines) else ""
 
 
 def _imports(root: Path, path: Path, node: ast.Import | ast.ImportFrom, lines: list[str],
@@ -152,16 +168,46 @@ def _decorator_method(dec: ast.expr) -> str | None:
     return None
 
 
+def _guarded_routers(module: ast.Module) -> set[str]:
+    """Names of routers and apps that check sign-in for every route on them."""
+    names: set[str] = set()
+    for node in ast.walk(module):
+        if isinstance(node, ast.Assign) and isinstance(node.value, ast.Call):
+            deps = next((kw.value for kw in node.value.keywords if kw.arg == "dependencies"), None)
+            if deps is not None and AUTH_DEPENDENCY.search(ast.unparse(deps)):
+                names |= {t.id for t in node.targets if isinstance(t, ast.Name)}
+        elif isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
+            for dec in node.decorator_list:  # Flask: @bp.before_request
+                if (isinstance(dec, ast.Attribute) and dec.attr == "before_request" and isinstance(dec.value, ast.Name)
+                        and AUTH_TYPE.search(node.name + ast.unparse(node))):
+                    names.add(dec.value.id)
+    return names
+
+
+def _authenticated(fn: ast.FunctionDef | ast.AsyncFunctionDef) -> bool:
+    args = [*fn.args.posonlyargs, *fn.args.args, *fn.args.kwonlyargs]
+    return bool(
+        AUTH_DEPENDENCY.search(ast.unparse(fn.args))
+        or any(AUTH_PARAM.match(a.arg) for a in args)
+        or any(a.annotation is not None and AUTH_TYPE.search(ast.unparse(a.annotation)) for a in args)
+        or any(AUTH_IN_BODY.search(ast.unparse(stmt)) for stmt in fn.body)
+    )
+
+
 def _write_route(root: Path, path: Path, fn: ast.FunctionDef | ast.AsyncFunctionDef,
-                 lines: list[str]) -> list[Finding]:
-    method = next((m for d in fn.decorator_list if (m := _decorator_method(d))), None)
-    if not method:
+                 lines: list[str], guarded: set[str]) -> list[Finding]:
+    route = next((d for d in fn.decorator_list if _decorator_method(d)), None)
+    if route is None:
         return []
+    method = _decorator_method(route) or ""
     deco_src = " ".join(ast.unparse(d) for d in fn.decorator_list)
-    args_src = ast.unparse(fn.args)
     if PUBLIC_ROUTE.search(fn.name) or PUBLIC_ROUTE.search(deco_src):
         return []
-    if AUTH_HINT.search(args_src) or re.search(r"(?i)(dependencies|login_required|auth|permission)", deco_src):
+    on = route.func.value if isinstance(route, ast.Call) and isinstance(route.func, ast.Attribute) else None
+    if isinstance(on, ast.Name) and on.id in guarded:
+        return []
+    others = " ".join(ast.unparse(d) for d in fn.decorator_list if d is not route)
+    if AUTH_DECORATOR.search(others) or AUTH_DEPENDENCY.search(ast.unparse(route)) or _authenticated(fn):
         return []
     return [Finding(
         "ai.unauthenticated-write", "ai", Severity.HIGH,
@@ -190,7 +236,7 @@ def _unfinished(root: Path, path: Path, text: str) -> list[Finding]:
         if UNFINISHED.search(line):
             out.append(Finding(
                 "ai.unfinished-security", "ai", Severity.MEDIUM, "Security work marked as unfinished",
-                rel(root, path), n, line.strip()[:200],
+                rel(root, path), n, redact(line).strip()[:200],
                 "A comment says a security step was left out. Assistants often write these notes "
                 "and the code ships without the step.",
                 "Do the step the comment describes, or open a ticket and link it here.",

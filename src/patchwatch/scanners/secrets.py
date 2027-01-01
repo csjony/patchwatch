@@ -43,6 +43,21 @@ def mask(secret: str) -> str:
     return secret[:4] + "…" + f"({len(secret)} chars)"
 
 
+def redact(line: str) -> str:
+    """The line with every credential on it masked, not only the one a finding is about."""
+    for rule, _, rx in PATTERNS:
+        if rule == "secret.private-key":
+            continue  # the header line alone is no secret
+        group = 1 if rule == "secret.url-credentials" else 0
+        for value in {m.group(group) for m in rx.finditer(line)}:
+            if not PLACEHOLDER.search(value):
+                line = line.replace(value, mask(value))
+    for value in {m.group(4) for m in ASSIGNMENT.finditer(line)}:
+        if not PLACEHOLDER.search(value) and "…" not in value and entropy(value) >= 3.5:
+            line = line.replace(value, mask(value))
+    return line
+
+
 def scan(root: Path) -> list[Finding]:
     out: list[Finding] = []
     for path in walk(root):
@@ -80,7 +95,7 @@ def _finding(root: Path, path: Path, n: int, line: str, value: str, rule: str, n
         title=f"{name} committed to the repository",
         path=rel(root, path),
         line=n,
-        snippet=line.replace(value, mask(value)).strip()[:200],
+        snippet=redact(line.replace(value, mask(value))).strip()[:200],
         message=f"{name} found in source. Anyone with read access to the repository, or its history, can use it.",
         fix="Revoke and rotate the credential, then load it at runtime from a secrets manager or "
             "environment variable. Removing it from the file alone leaves it in git history.",

@@ -5,7 +5,7 @@ const SEV_ICON = { critical: "octagon-alert", high: "triangle-alert", medium: "c
 const STATUS = [["open", "Open"], ["accepted", "Accepted risk"], ["false_positive", "False positive"], ["fixed", "Fixed"], ["", "All"]];
 const SCANNER = { semgrep: "Code rules", ai: "AI checks", secrets: "Secrets", deps: "Dependencies" };
 const SCANNER_ICON = { semgrep: "file-code", ai: "bot", secrets: "key-round", deps: "package" };
-const EVENT = { opened: "Found", fixed: "Fixed", reopened: "Reopened", accepted: "Risk accepted", false_positive: "Marked false positive", acceptance_expired: "Accepted risk ran out", open: "Reopened by a reviewer" };
+const EVENT = { opened: "Found", fixed: "Fixed", reopened: "Reopened", accepted: "Risk accepted", false_positive: "Marked false positive", acceptance_expired: "Accepted risk ran out", open: "Reopened by a reviewer", severity_changed: "Severity changed" };
 const EVENT_ICON = { opened: "search", fixed: "circle-check", reopened: "rotate-ccw", accepted: "shield-check", false_positive: "circle-x", acceptance_expired: "clock", open: "rotate-ccw" };
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));

@@ -5,7 +5,8 @@ import httpx
 import pytest
 
 from patchwatch.models import Finding, Severity
-from patchwatch.scanners import ai, deps, secrets, semgrep
+from patchwatch.scan import run
+from patchwatch.scanners import Incomplete, ai, deps, secrets, semgrep
 
 
 def rules(findings):
@@ -30,6 +31,28 @@ def test_secrets_ignores_placeholders_and_low_entropy(write):
 def test_secrets_flags_high_entropy_assignment(write):
     root = write("config.py", 'session_secret = "x9Pq2Lm7Vt4Rb8Nw1Zk6"\n')
     assert rules(secrets.scan(root)) == ["secret.generic-high-entropy"]
+
+
+def test_every_secret_on_a_line_is_masked_in_every_scanners_snippet(write):
+    gh, stripe = "ghp_" + "a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8", "sk_live_" + "4eC39HqLyjWDarjtT1zdp7dc"
+    root = write("run.py", f'app.run(debug=True, gh="{gh}", pay="{stripe}")  # TODO: fix auth\n')
+    found = run(root, only=["secrets", "ai"]).findings
+    assert {f.scanner for f in found} == {"secrets", "ai"}
+    for f in found:
+        assert gh not in f.snippet and stripe not in f.snippet
+
+
+def test_key_files_are_read_but_links_and_virtualenvs_are_not(write, tmp_path_factory):
+    pem = "-----BEGIN " + "PRIVATE KEY-----\nMIIE\n"
+    outside = tmp_path_factory.mktemp("elsewhere") / "home.pem"
+    outside.write_text(pem)
+    write(".venv/lib/python3.12/site-packages/madeup/__init__.py", "")
+    write("deploy/server.key", pem)
+    root = write("app.py", "import madeup\n")
+    (root / "linked.pem").symlink_to(outside)
+    assert [f.path for f in secrets.scan(root)] == ["deploy/server.key"]
+    # Installed in a virtualenv isn't declared: the next machine won't have it.
+    assert rules(ai.scan(root)) == ["ai.undeclared-import"]
 
 
 def test_undeclared_import_is_reported_once(write):
@@ -63,6 +86,40 @@ def listing():
 ''')
     found = [f for f in ai.scan(root) if f.rule_id == "ai.unauthenticated-write"]
     assert [f.title for f in found] == ["`POST` route `create` has no authentication"]
+
+
+def test_a_parameter_called_user_or_a_database_session_is_not_authentication(write):
+    root = write("api.py", '''
+app, bp = FastAPI(), Blueprint("b", __name__)
+admin = APIRouter(dependencies=[Depends(require_admin)])
+
+@app.post("/users")
+def create_user(user: UserCreate, session: Session = Depends(get_session)):
+    ...
+
+@app.put("/a")
+def annotated(user: Annotated[User, Depends(get_current_user)]):
+    ...
+
+@app.put("/b")
+def alias(body: dict, who: CurrentUser):
+    ...
+
+@admin.delete("/c")
+def guarded_router(id: int):
+    ...
+
+@bp.route("/d", methods=["POST"])
+@login_required
+def flask_view():
+    ...
+
+@app.patch("/e")
+def checked_inside(request: Request):
+    user = verify_token(request.headers["x-key"])
+''')
+    found = [f for f in ai.scan(root) if f.rule_id == "ai.unauthenticated-write"]
+    assert [f.title for f in found] == ["`POST` route `create_user` has no authentication"]
 
 
 def test_unfinished_security_comments(write):
@@ -133,6 +190,74 @@ def test_deps_flags_missing_new_and_vulnerable_packages(write):
     assert vuln.title == "requests 2.31.0 has 2 known vulnerabilities"
     assert vuln.severity is Severity.HIGH and vuln.cwe == "CVE-2024-35195, CVE-2024-47081"
     assert "2.32.4" in vuln.fix and "2.32.0" not in vuln.fix
+
+
+OLD = "2012-01-01T00:00:00Z"
+
+
+def advisory(id, name, fixed, severity="HIGH", **extra):
+    events = [{"events": [{"introduced": "0"}, {"fixed": v}], "type": "ECOSYSTEM"} for v in fixed]
+    return {"id": id, "aliases": [id.replace("GHSA", "CVE")], "database_specific": {"severity": severity},
+            "affected": [{"package": {"name": name}, "ranges": events}], **extra}
+
+
+def test_the_upgrade_suggested_is_the_nearest_fixed_version_and_never_a_git_commit(write):
+    root = write("requirements.txt", "django==4.2.10\n")
+    adv = advisory("GHSA-1", "django", ["5.1.4", "4.2.17", "5.0.10"])
+    adv["affected"][0]["ranges"].append({"type": "GIT", "events": [{"fixed": "9f2c6e1ab77d"}]})
+    found = deps.scan(root, fake_registry({"django": OLD}, {"django": [adv]}))
+    assert [f.fix for f in found] == ["Upgrade to django 4.2.17 or later; that version fixes all of them."]
+
+
+def test_lockfiles_cover_packages_nobody_declared(write):
+    write("package.json", json.dumps({"dependencies": {"express": "^4.18.0"}}))
+    write("package-lock.json", json.dumps({"lockfileVersion": 3, "packages": {
+        "": {"name": "app"},
+        "node_modules/express": {"version": "4.18.2", "resolved": "https://registry.npmjs.org/express/-/express-4.18.2.tgz"},
+        "node_modules/express/node_modules/qs": {
+            "version": "6.9.0", "resolved": "https://registry.npmjs.org/qs/-/qs-6.9.0.tgz"},
+        "node_modules/@corp/ui": {"version": "1.0.0", "resolved": "https://npm.corp.example/ui.tgz"},
+    }}))
+    root = write("svc/uv.lock", '''
+[[package]]
+name = "jinja2"
+version = "3.1.2"
+source = { registry = "https://pypi.org/simple" }
+
+[[package]]
+name = "corp-internal"
+version = "0.1"
+source = { registry = "https://pypi.corp.example/simple" }
+''')
+    client = fake_registry({"express": OLD}, {"qs": [advisory("GHSA-2", "qs", ["6.9.7"])],
+                                              "jinja2": [advisory("GHSA-3", "jinja2", ["3.1.6"])]})
+    assert [(f.path, f.snippet) for f in deps.scan(root, client)] == [
+        ("package-lock.json", "qs==6.9.0"), ("svc/uv.lock", "jinja2==3.1.2")]
+
+
+def test_names_that_are_not_on_a_public_registry_are_never_sent_to_one(write):
+    write("package.json", json.dumps({"dependencies": {
+        "@corp/core": "workspace:*", "@corp/forms": "file:../forms", "fork": "github:corp/fork", "react": "^19.0.0"}}))
+    write("tools/package.json", "{ not json")
+    write("private/requirements.txt", "--index-url https://pypi.corp.example/simple\ncorp-billing==1.0\n")
+    root = write("requirements.txt", "flask\ncorp-auth @ git+https://git.corp.example/auth\n")
+    asked = []
+    client = fake_registry({"react": OLD, "flask": OLD})
+    client.event_hooks = {"request": [lambda r: asked.append(str(r.url))]}
+    assert deps.scan(root, client) == []
+    assert not [u for u in asked if "corp" in u or "fork" in u] and len(asked) == 2
+
+
+def test_an_unreachable_registry_is_reported_as_unfinished_with_what_was_found(write):
+    root = write("requirements.txt", "flask\nmade-up-name\nbroken\n")
+
+    def handler(req):
+        return httpx.Response(503 if "broken" in str(req.url) else 404 if "made-up" in str(req.url) else 200,
+                              json={"releases": {}})
+
+    with pytest.raises(Incomplete, match="didn't answer for broken") as e:
+        deps.scan(root, httpx.Client(transport=httpx.MockTransport(handler)))
+    assert rules(e.value.findings) == ["dependency.not-on-registry"]
 
 
 @pytest.mark.skipif(not semgrep.available(), reason="semgrep not installed")

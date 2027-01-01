@@ -12,14 +12,13 @@ dependencies = [
   "httpx>=0.28",
   "authlib>=1.4",
   "itsdangerous>=2.2",
-  "pyyaml>=6.0",
 ]
 
 [project.optional-dependencies]
-scan = ["semgrep>=1.100", "bandit>=1.8"]
+scan = ["semgrep>=1.100"]
 postgres = ["psycopg[binary]>=3.2"]
 aws = ["boto3>=1.35"]
-dev = ["pytest>=8", "ruff>=0.8", "mypy>=1.13", "types-PyYAML"]
+dev = ["pytest>=8", "ruff>=0.8", "mypy>=1.13"]
 
 [project.scripts]
 patchwatch = "patchwatch.cli:main"

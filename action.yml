@@ -8,13 +8,16 @@ inputs:
   fail-on:
     description: Fail on new findings at this severity or above (low, medium, high, critical, never)
     default: high
+  allow-skipped:
+    description: Pass even if a scanner couldn't finish (for example, no network for the dependency checks)
+    default: "false"
   upload-sarif:
     description: Send findings to GitHub code scanning so they show on the changed lines
     default: "true"
 runs:
   using: composite
   steps:
-    - uses: actions/setup-python@v5
+    - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
       with: { python-version: "3.12" }
     - name: Install Patchwatch
       shell: bash
@@ -31,13 +34,14 @@ runs:
           --out "$RUNNER_TEMP/patchwatch-base.json" --fail-on never
     - name: Scan
       shell: bash
-      env: { SCAN_PATH: "${{ inputs.path }}", FAIL_ON: "${{ inputs.fail-on }}" }
+      env: { SCAN_PATH: "${{ inputs.path }}", FAIL_ON: "${{ inputs.fail-on }}", ALLOW_SKIPPED: "${{ inputs.allow-skipped }}" }
       run: |
         patchwatch scan "$SCAN_PATH" --format sarif --out patchwatch.sarif --fail-on never
-        baseline=()
-        if [ -f "$RUNNER_TEMP/patchwatch-base.json" ]; then baseline=(--baseline "$RUNNER_TEMP/patchwatch-base.json"); fi
-        patchwatch scan "$SCAN_PATH" "${baseline[@]}" --fail-on "$FAIL_ON"
+        options=(--fail-on "$FAIL_ON")
+        if [ -f "$RUNNER_TEMP/patchwatch-base.json" ]; then options+=(--baseline "$RUNNER_TEMP/patchwatch-base.json"); fi
+        if [ "$ALLOW_SKIPPED" = true ]; then options+=(--allow-skipped); fi
+        patchwatch scan "$SCAN_PATH" "${options[@]}"
     - name: Upload to code scanning
       if: always() && inputs.upload-sarif == 'true'
-      uses: github/codeql-action/upload-sarif@v3
+      uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
       with: { sarif_file: patchwatch.sarif, category: patchwatch }

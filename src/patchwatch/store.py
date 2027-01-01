@@ -28,12 +28,14 @@ from sqlalchemy import (
     select,
 )
 from sqlalchemy.engine import Engine
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, relationship
 from sqlalchemy.pool import StaticPool
 
 from .models import SLA_DAYS, Finding, Severity
 
 OPEN, FIXED, ACCEPTED, FALSE_POSITIVE = "open", "fixed", "accepted", "false_positive"
+EXPIRED = "The accepted risk ran out; the finding is open again."
 
 
 class Base(DeclarativeBase):
@@ -139,15 +141,28 @@ class Store:
         return Session(self.engine, expire_on_commit=False)
 
     def project(self, s: Session, name: str) -> Project:
-        p = s.scalar(select(Project).where(Project.name == name))
-        if not p:
-            p = Project(name=name)
-            s.add(p)
-            s.flush()
+        """The project's row, created if needed and locked until the transaction ends."""
+        query = select(Project).where(Project.name == name).with_for_update()
+        p = s.scalar(query)
+        if p is None:
+            try:
+                with s.begin_nested():
+                    s.add(Project(name=name))
+            except IntegrityError:
+                pass  # another upload created it first
+            p = s.scalars(query).one()
         return p
 
     def ingest(self, project: str, commit: str, findings: list[Finding], at: dt.datetime | None = None,
-               label: str = "") -> IngestResult:
+               label: str = "", scanners: list[str] | None = None) -> IngestResult:
+        """Records a scan and moves every finding on.
+
+        `scanners` names the scanners that finished. A finding of any other scanner is left as it
+        is: a scanner that crashed or couldn't reach the network has fixed nothing. None means all.
+
+        Uploads for one project take turns (the project row is locked), so two CI runs that
+        finish together can't both open the same finding.
+        """
         at = at or dt.datetime.now(dt.UTC)
         with self.session() as s, s.begin():
             p = self.project(s, project)
@@ -158,6 +173,8 @@ class Store:
             existing = {i.fingerprint: i for i in s.scalars(select(Issue).where(Issue.project_id == p.id))}
             seen = set()
             for f in findings:
+                if f.fingerprint in seen:
+                    continue
                 seen.add(f.fingerprint)
                 issue = existing.get(f.fingerprint)
                 if issue is None:
@@ -165,6 +182,14 @@ class Store:
                     result.new.append(f)
                     continue
                 issue.line, issue.last_seen, issue.snippet = f.line, at, f.snippet
+                # A scan may know more than the last one did: a new advisory, a raised severity.
+                issue.title, issue.message, issue.fix, issue.cwe = f.title, f.message, f.fix, f.cwe
+                if int(f.severity) != issue.severity:
+                    worse = int(f.severity) > issue.severity
+                    self._change_severity(issue, f.severity, at)
+                    if worse and issue.status == ACCEPTED:  # a smaller risk was accepted, not this one
+                        issue.status = OPEN
+                        result.reopened.append(f)
                 if issue.status == FIXED:
                     issue.status, issue.fixed_at = OPEN, None
                     issue.due = at + dt.timedelta(days=SLA_DAYS[Severity(issue.severity)])
@@ -172,18 +197,26 @@ class Store:
                     result.reopened.append(f)
                 elif issue.status == ACCEPTED and issue.accepted_until and _aware(issue.accepted_until) <= at:
                     issue.status = OPEN
-                    issue.events.append(Event(at=at, kind="acceptance_expired",
-                                              note="The accepted risk ran out; the finding is open again."))
+                    issue.events.append(Event(at=at, kind="acceptance_expired", note=EXPIRED))
                     result.reopened.append(f)
                 if issue.status == OPEN:
                     result.still_open += 1
             for fp, issue in existing.items():
-                if fp not in seen and issue.status in (OPEN, ACCEPTED):
+                finished = scanners is None or issue.scanner in scanners
+                if fp not in seen and finished and issue.status in (OPEN, ACCEPTED):
                     issue.status, issue.fixed_at = FIXED, at
                     issue.events.append(Event(at=at, kind="fixed", note=f"Gone in {commit[:7]}"))
                     result.fixed.append(fp)
             scan.summary = result.counts()
         return result
+
+    @staticmethod
+    def _change_severity(issue: Issue, severity: Severity, at: dt.datetime) -> None:
+        was = Severity(issue.severity)
+        issue.events.append(Event(at=at, kind="severity_changed", note=f"{was.label} to {severity.label}"))
+        if severity > was:  # worse than it was: the clock for the new severity starts now, if that's sooner
+            issue.due = min(_aware(issue.due), at + dt.timedelta(days=SLA_DAYS[severity]))
+        issue.severity = int(severity)
 
     def _open(self, s: Session, project_id: int, f: Finding, at: dt.datetime, commit: str) -> Issue:
         issue = Issue(
@@ -206,8 +239,12 @@ class Store:
         if status == ACCEPTED and until is None:
             raise ValueError("an accepted risk needs an end date")
         at = at or dt.datetime.now(dt.UTC)
+        if status == ACCEPTED and until is not None and _aware(until) <= at:
+            raise ValueError("the end date must be in the future")
+        if status != ACCEPTED:
+            until = None
         with self.session() as s, s.begin():
-            issue = s.get(Issue, issue_id)
+            issue = s.get(Issue, issue_id, with_for_update=True)
             if issue is None:
                 raise KeyError(issue_id)
             if issue.status == FIXED:
@@ -218,6 +255,17 @@ class Store:
             s.flush()
             issue.events  # noqa: B018 - load before the session closes
             return issue
+
+    def expire_acceptances(self, now: dt.datetime | None = None) -> int:
+        """Opens every finding whose accepted risk has run out, without waiting for the next scan."""
+        now = now or dt.datetime.now(dt.UTC)
+        with self.session() as s, s.begin():
+            due = [i for i in s.scalars(select(Issue).where(Issue.status == ACCEPTED).with_for_update())
+                   if i.accepted_until and _aware(i.accepted_until) <= now]
+            for issue in due:
+                issue.status = OPEN
+                issue.events.append(Event(at=now, kind="acceptance_expired", note=EXPIRED))
+            return len(due)
 
     def issues(self, project: str, status: str | None = None) -> list[Issue]:
         with self.session() as s:
