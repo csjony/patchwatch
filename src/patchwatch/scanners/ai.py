@@ -24,7 +24,8 @@ from .secrets import redact
 
 WRITE_METHODS = {"post", "put", "patch", "delete"}
 # Routes that are public by design: signing up, signing in, resetting a password, webhooks.
-PUBLIC_ROUTE = re.compile(r"(?i)(register|sign_?up|log_?in|log_?out|sign_?out|sign_?in|token|reset|forgot|verify_email|webhook|health)")
+PUBLIC_ROUTE = re.compile(
+    r"(?i)(register|sign_?up|log_?in|log_?out|sign_?in|sign_?out|token|reset|forgot|verify_email|webhook|health)")
 # What makes a route authenticated: a dependency with one of these names, a credential read from
 # the request, or a check in the body. A parameter that is merely called `user` is usually the
 # body of a create call, and a `session` is usually the database's, so neither is enough.
