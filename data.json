@@ -1,0 +1,1536 @@
+{
+ "version": "1.0.0",
+ "project": "notes-app",
+ "now": "2027-01-02T10:00:00+00:00",
+ "sla_days": {
+  "critical": 3,
+  "high": 14,
+  "medium": 45,
+  "low": 90
+ },
+ "scans": [
+  {
+   "commit": "a1f3c92",
+   "label": "The assistant's first version",
+   "at": "2026-12-18T10:00:00+00:00",
+   "new": 36,
+   "reopened": 0,
+   "fixed": 0,
+   "still_open": 0,
+   "total": 36,
+   "new_rules": [
+    "ai.debug-enabled",
+    "ai.swallowed-exception",
+    "ai.unauthenticated-write",
+    "ai.undeclared-import",
+    "ai.unfinished-security",
+    "dependency.known-vulnerabilities",
+    "dependency.not-on-registry",
+    "js.command-from-input",
+    "js.cors-any-origin-with-credentials",
+    "js.eval-of-input",
+    "js.html-from-variable",
+    "js.jwt-without-verification",
+    "js.predictable-token",
+    "js.sql-built-from-strings",
+    "py.cors-any-origin-with-credentials",
+    "py.jwt-signature-not-checked",
+    "py.path-from-request",
+    "py.predictable-token",
+    "py.shell-command-from-input",
+    "py.sql-built-from-strings",
+    "py.tls-verification-off",
+    "py.unsafe-deserialization",
+    "py.weak-password-hash",
+    "secret.generic-high-entropy",
+    "secret.url-credentials"
+   ]
+  },
+  {
+   "commit": "b7d40e1",
+   "label": "A developer fixes the findings",
+   "at": "2026-12-24T10:00:00+00:00",
+   "new": 1,
+   "reopened": 0,
+   "fixed": 27,
+   "still_open": 9,
+   "total": 10,
+   "new_rules": [
+    "js.sql-built-from-strings"
+   ]
+  },
+  {
+   "commit": "c2e95ab",
+   "label": "The assistant adds search",
+   "at": "2026-12-31T10:00:00+00:00",
+   "new": 1,
+   "reopened": 1,
+   "fixed": 0,
+   "still_open": 9,
+   "total": 12,
+   "new_rules": [
+    "py.sql-built-from-strings"
+   ]
+  }
+ ],
+ "issues": [
+  {
+   "id": 1,
+   "fingerprint": "5bab43989f95fd6306cc",
+   "rule_id": "secret.url-credentials",
+   "scanner": "secrets",
+   "severity": "critical",
+   "title": "Password in a connection URL committed to the repository",
+   "path": "api/main.py",
+   "line": 20,
+   "snippet": "DATABASE_URL = \"postgresql://notes:Tr0u\u2026(14 chars)@db.internal:5432/notes\"",
+   "message": "Password in a connection URL found in source. Anyone with read access to the repository, or its history, can use it.",
+   "fix": "Revoke and rotate the credential, then load it at runtime from a secrets manager or environment variable. Removing it from the file alone leaves it in git history.",
+   "cwe": "CWE-798",
+   "status": "fixed",
+   "first_seen": "2026-12-18T10:00:00+00:00",
+   "last_seen": "2026-12-18T10:00:00+00:00",
+   "due": "2026-12-21T10:00:00+00:00",
+   "fixed_at": "2026-12-24T10:00:00+00:00",
+   "accepted_until": null,
+   "reason": "",
+   "overdue": false,
+   "events": [
+    {
+     "at": "2026-12-18T10:00:00+00:00",
+     "kind": "opened",
+     "actor": "patchwatch",
+     "note": "Found in a1f3c92"
+    },
+    {
+     "at": "2026-12-24T10:00:00+00:00",
+     "kind": "fixed",
+     "actor": "patchwatch",
+     "note": "Gone in b7d40e1"
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "fingerprint": "cf79c63bc0949cc7e536",
+   "rule_id": "dependency.known-vulnerabilities",
+   "scanner": "deps",
+   "severity": "critical",
+   "title": "pyjwt 2.8.0 has 15 known vulnerabilities",
+   "path": "api/requirements.txt",
+   "line": 3,
+   "snippet": "pyjwt==2.8.0",
+   "message": "15 published advisories affect pyjwt 2.8.0:\n- CVE-2026-102268 (critical): PyJWT: Asymmetric-PEM detection bypass: whitespace/line-ending-mutated public keys skip the HS/asymmetric confusion guard\n- CVE-2026-32597 (high): PyJWT accepts unknown `crit` header extensions\n- CVE-2026-102267 (high): PyJWT: PyJWKClient follows redirects when fetching JWKS\n- CVE-2026-102271 (high): PyJWT: Public keys in DER form are accepted as HMAC secrets, bypassing the CVE-2022-29217 guard\n- GHSA-pxh4-856f-4h89 (high): PyJWT: HS256/384/512 verify accepts empty HMAC key via oct JWK (PyJWK/PyJWKClient) enabling token forgery\n- CVE-2026-48526 (high): PyJWT: Public-key JWK accepted as HMAC secret enables forged HS256 tokens when mixed families are allowed\n- CVE-2025-45768 (high): see the advisory\n- CVE-2026-101917 (medium): PyJWT: PyJWKClient still amplifies unauthenticated JWKS fetches on unknown kid values (incomplete fix of CVE-2026-48524)\n- CVE-2026-101918 (medium): PyJWT: Unauthenticated RecursionError DoS in pre-verification payload parse (PyJWKClient.get_signing_key_from_jwt / verify_signature=False)\n- CVE-2026-48522 (medium): PyJWKClient: missing scheme allowlist enables CVE-2024-21643-class SSRF + token forgery via file://, ftp://, data: schemes\n- CVE-2026-102269 (medium): PyJWT: Non-canonical signature segments enable raw-token revocation bypass\n- CVE-2026-102270 (medium): PyJWT: ReDoS vulnerability when calling the `is_pem_format` function.\n- CVE-2026-48525 (medium): PyJWT: Unauthenticated DoS via unbounded Base64URL decoding of unused payload segment in b64=false detached JWS\n- CVE-2026-102275 (medium): PyJWT accepts inconsistent OKP x/d JWKs, causing public/private key identity confusion\n- CVE-2026-48524 (low): PyJWKClient unbounded JWKS endpoint requests via attacker-controlled kid values (DoS)",
+   "fix": "Upgrade to pyjwt 2.15.0 or later. No fix is listed yet for CVE-2025-45768.",
+   "cwe": "CVE-2025-45768, CVE-2026-101917, CVE-2026-101918, CVE-2026-102267, CVE-2026-102268, CVE-2026-102269, CVE-2026-102270, CVE-2026-102271, CVE-2026-102275, CVE-2026-32597, CVE-2026-48522, CVE-2026-48524, CVE-2026-48525, CVE-2026-48526",
+   "status": "open",
+   "first_seen": "2026-12-18T10:00:00+00:00",
+   "last_seen": "2026-12-31T10:00:00+00:00",
+   "due": "2026-12-21T10:00:00+00:00",
+   "fixed_at": null,
+   "accepted_until": null,
+   "reason": "",
+   "overdue": true,
+   "events": [
+    {
+     "at": "2026-12-18T10:00:00+00:00",
+     "kind": "opened",
+     "actor": "patchwatch",
+     "note": "Found in a1f3c92"
+    }
+   ],
+   "context": {
+    "start": 1,
+    "lines": [
+     "fastapi==0.115.0",
+     "uvicorn==0.30.6",
+     "pyjwt==2.8.0",
+     "requests==2.31.0",
+     "pyyaml==5.3.1",
+     "argon2-cffi==23.1.0"
+    ]
+   }
+  },
+  {
+   "id": 3,
+   "fingerprint": "beaba1a6f3f41203a8b5",
+   "rule_id": "dependency.known-vulnerabilities",
+   "scanner": "deps",
+   "severity": "critical",
+   "title": "pyyaml 5.3.1 has 1 known vulnerability",
+   "path": "api/requirements.txt",
+   "line": 5,
+   "snippet": "pyyaml==5.3.1",
+   "message": "1 published advisory affect pyyaml 5.3.1:\n- CVE-2020-14343 (critical): Improper Input Validation in PyYAML",
+   "fix": "Upgrade to pyyaml 5.4 or later; that version fixes all of them.",
+   "cwe": "CVE-2020-14343",
+   "status": "open",
+   "first_seen": "2026-12-18T10:00:00+00:00",
+   "last_seen": "2026-12-31T10:00:00+00:00",
+   "due": "2026-12-21T10:00:00+00:00",
+   "fixed_at": null,
+   "accepted_until": null,
+   "reason": "",
+   "overdue": true,
+   "events": [
+    {
+     "at": "2026-12-18T10:00:00+00:00",
+     "kind": "opened",
+     "actor": "patchwatch",
+     "note": "Found in a1f3c92"
+    }
+   ],
+   "context": {
+    "start": 2,
+    "lines": [
+     "uvicorn==0.30.6",
+     "pyjwt==2.8.0",
+     "requests==2.31.0",
+     "pyyaml==5.3.1",
+     "argon2-cffi==23.1.0"
+    ]
+   }
+  },
+  {
+   "id": 4,
+   "fingerprint": "b1d93f4aa1dee5456970",
+   "rule_id": "dependency.not-on-registry",
+   "scanner": "deps",
+   "severity": "critical",
+   "title": "`fastapi-auth-guard` doesn't exist on PyPI",
+   "path": "api/requirements.txt",
+   "line": 6,
+   "snippet": "fastapi-auth-guard",
+   "message": "No package called `fastapi-auth-guard` is published on PyPI. It's probably a name the assistant made up; anyone could register it and their code would run on install.",
+   "fix": "Find the real package that provides this functionality and depend on it instead.",
+   "cwe": "CWE-1357",
+   "status": "fixed",
+   "first_seen": "2026-12-18T10:00:00+00:00",
+   "last_seen": "2026-12-18T10:00:00+00:00",
+   "due": "2026-12-21T10:00:00+00:00",
+   "fixed_at": "2026-12-24T10:00:00+00:00",
+   "accepted_until": null,
+   "reason": "",
+   "overdue": false,
+   "events": [
+    {
+     "at": "2026-12-18T10:00:00+00:00",
+     "kind": "opened",
+     "actor": "patchwatch",
+     "note": "Found in a1f3c92"
+    },
+    {
+     "at": "2026-12-24T10:00:00+00:00",
+     "kind": "fixed",
+     "actor": "patchwatch",
+     "note": "Gone in b7d40e1"
+    }
+   ]
+  },
+  {
+   "id": 5,
+   "fingerprint": "df0a08172796fa8a0bb7",
+   "rule_id": "dependency.not-on-registry",
+   "scanner": "deps",
+   "severity": "critical",
+   "title": "`express-session-guardian` doesn't exist on npm",
+   "path": "web/package.json",
+   "line": 10,
+   "snippet": "express-session-guardian==1.0.0",
+   "message": "No package called `express-session-guardian` is published on npm. It's probably a name the assistant made up; anyone could register it and their code would run on install.",
+   "fix": "Find the real package that provides this functionality and depend on it instead.",
+   "cwe": "CWE-1357",
+   "status": "fixed",
+   "first_seen": "2026-12-18T10:00:00+00:00",
+   "last_seen": "2026-12-18T10:00:00+00:00",
+   "due": "2026-12-21T10:00:00+00:00",
+   "fixed_at": "2026-12-24T10:00:00+00:00",
+   "accepted_until": null,
+   "reason": "",
+   "overdue": false,
+   "events": [
+    {
+     "at": "2026-12-18T10:00:00+00:00",
+     "kind": "opened",
+     "actor": "patchwatch",
+     "note": "Found in a1f3c92"
+    },
+    {
+     "at": "2026-12-24T10:00:00+00:00",
+     "kind": "fixed",
+     "actor": "patchwatch",
+     "note": "Gone in b7d40e1"
+    }
+   ]
+  },
+  {
+   "id": 6,
+   "fingerprint": "be1c4a36be32c15de5b0",
+   "rule_id": "ai.undeclared-import",
+   "scanner": "ai",
+   "severity": "high",
+   "title": "`slugify` is imported but never declared",
+   "path": "api/main.py",
+   "line": 14,
+   "snippet": "from slugify import slugify",
+   "message": "No requirements file or pyproject lists `python-slugify`. Assistants sometimes invent package names; if one is later registered by someone else, installing it runs their code.",
+   "fix": "Check that `python-slugify` is the package you mean on PyPI, then pin it in your dependencies.",
+   "cwe": "CWE-1357",
+   "status": "fixed",
+   "first_seen": "2026-12-18T10:00:00+00:00",
+   "last_seen": "2026-12-18T10:00:00+00:00",
+   "due": "2027-01-01T10:00:00+00:00",
+   "fixed_at": "2026-12-24T10:00:00+00:00",
+   "accepted_until": null,
+   "reason": "",
+   "overdue": false,
+   "events": [
+    {
+     "at": "2026-12-18T10:00:00+00:00",
+     "kind": "opened",
+     "actor": "patchwatch",
+     "note": "Found in a1f3c92"
+    },
+    {
+     "at": "2026-12-24T10:00:00+00:00",
+     "kind": "fixed",
+     "actor": "patchwatch",
+     "note": "Gone in b7d40e1"
+    }
+   ]
+  },
+  {
+   "id": 7,
+   "fingerprint": "be110b0ea8857b9fee69",
+   "rule_id": "secret.generic-high-entropy",
+   "scanner": "secrets",
+   "severity": "high",
+   "title": "Hard-coded value in `SECRET_KEY` committed to the repository",
+   "path": "api/main.py",
+   "line": 19,
+   "snippet": "SECRET_KEY = \"q8V3\u2026(31 chars)\"",
+   "message": "Hard-coded value in `SECRET_KEY` found in source. Anyone with read access to the repository, or its history, can use it.",
+   "fix": "Revoke and rotate the credential, then load it at runtime from a secrets manager or environment variable. Removing it from the file alone leaves it in git history.",
+   "cwe": "CWE-798",
+   "status": "fixed",
+   "first_seen": "2026-12-18T10:00:00+00:00",
+   "last_seen": "2026-12-18T10:00:00+00:00",
+   "due": "2027-01-01T10:00:00+00:00",
+   "fixed_at": "2026-12-24T10:00:00+00:00",
+   "accepted_until": null,
+   "reason": "",
+   "overdue": false,
+   "events": [
+    {
+     "at": "2026-12-18T10:00:00+00:00",
+     "kind": "opened",
+     "actor": "patchwatch",
+     "note": "Found in a1f3c92"
+    },
+    {
+     "at": "2026-12-24T10:00:00+00:00",
+     "kind": "fixed",
+     "actor": "patchwatch",
+     "note": "Gone in b7d40e1"
+    }
+   ]
+  },
+  {
+   "id": 8,
+   "fingerprint": "1212ae45b1816d4eab2b",
+   "rule_id": "py.jwt-signature-not-checked",
+   "scanner": "semgrep",
+   "severity": "high",
+   "title": "JWT signature not checked",
+   "path": "api/main.py",
+   "line": 27,
+   "snippet": "return jwt.decode(token, options={\"verify_signature\": False})",
+   "message": "The JWT is decoded without checking its signature, so anyone can forge one.",
+   "fix": "Decode with the key and a fixed list of algorithms, e.g. `jwt.decode(token, key, algorithms=[\"HS256\"])`.",
+   "cwe": "CWE-347",
+   "status": "fixed",
+   "first_seen": "2026-12-18T10:00:00+00:00",
+   "last_seen": "2026-12-18T10:00:00+00:00",
+   "due": "2027-01-01T10:00:00+00:00",
+   "fixed_at": "2026-12-24T10:00:00+00:00",
+   "accepted_until": null,
+   "reason": "",
+   "overdue": false,
+   "events": [
+    {
+     "at": "2026-12-18T10:00:00+00:00",
+     "kind": "opened",
+     "actor": "patchwatch",
+     "note": "Found in a1f3c92"
+    },
+    {
+     "at": "2026-12-24T10:00:00+00:00",
+     "kind": "fixed",
+     "actor": "patchwatch",
+     "note": "Gone in b7d40e1"
+    }
+   ]
+  },
+  {
+   "id": 9,
+   "fingerprint": "3487c57c6b05cb809855",
+   "rule_id": "py.weak-password-hash",
+   "scanner": "semgrep",
+   "severity": "high",
+   "title": "Password hashed with MD5 or SHA",
+   "path": "api/main.py",
+   "line": 32,
+   "snippet": "hashed = hashlib.md5(password.encode()).hexdigest()",
+   "message": "Passwords hashed with a fast hash (MD5 or SHA) can be cracked offline in bulk.",
+   "fix": "Use Argon2id or bcrypt (for example `argon2-cffi` or `passlib`).",
+   "cwe": "CWE-916",
+   "status": "fixed",
+   "first_seen": "2026-12-18T10:00:00+00:00",
+   "last_seen": "2026-12-18T10:00:00+00:00",
+   "due": "2027-01-01T10:00:00+00:00",
+   "fixed_at": "2026-12-24T10:00:00+00:00",
+   "accepted_until": null,
+   "reason": "",
+   "overdue": false,
+   "events": [
+    {
+     "at": "2026-12-18T10:00:00+00:00",
+     "kind": "opened",
+     "actor": "patchwatch",
+     "note": "Found in a1f3c92"
+    },
+    {
+     "at": "2026-12-24T10:00:00+00:00",
+     "kind": "fixed",
+     "actor": "patchwatch",
+     "note": "Gone in b7d40e1"
+    }
+   ]
+  },
+  {
+   "id": 10,
+   "fingerprint": "dfec1897d508e7015f54",
+   "rule_id": "py.sql-built-from-strings",
+   "scanner": "semgrep",
+   "severity": "high",
+   "title": "SQL query built from strings",
+   "path": "api/main.py",
+   "line": 33,
+   "snippet": "db.execute(f\"INSERT INTO users (email, password) VALUES ('{email}', '{hashed}')\")",
+   "message": "SQL built by string formatting. Input that reaches it can change the query (SQL injection).",
+   "fix": "Pass values as parameters (`cursor.execute(\"... WHERE id = %s\", (id,))`) or use the ORM.",
+   "cwe": "CWE-89",
+   "status": "fixed",
+   "first_seen": "2026-12-18T10:00:00+00:00",
+   "last_seen": "2026-12-18T10:00:00+00:00",
+   "due": "2027-01-01T10:00:00+00:00",
+   "fixed_at": "2026-12-24T10:00:00+00:00",
+   "accepted_until": null,
+   "reason": "",
+   "overdue": false,
+   "events": [
+    {
+     "at": "2026-12-18T10:00:00+00:00",
+     "kind": "opened",
+     "actor": "patchwatch",
+     "note": "Found in a1f3c92"
+    },
+    {
+     "at": "2026-12-24T10:00:00+00:00",
+     "kind": "fixed",
+     "actor": "patchwatch",
+     "note": "Gone in b7d40e1"
+    }
+   ]
+  },
+  {
+   "id": 11,
+   "fingerprint": "d4525732afa6a2f5a5bf",
+   "rule_id": "py.predictable-token",
+   "scanner": "semgrep",
+   "severity": "high",
+   "title": "Secret generated with a predictable random function",
+   "path": "api/main.py",
+   "line": 39,
+   "snippet": "reset_code = random.randint(100000, 999999)",
+   "message": "A token or password is generated with `random`, which is predictable.",
+   "fix": "Use `secrets.token_urlsafe()` or `secrets.choice()`.",
+   "cwe": "CWE-338",
+   "status": "fixed",
+   "first_seen": "2026-12-18T10:00:00+00:00",
+   "last_seen": "2026-12-18T10:00:00+00:00",
+   "due": "2027-01-01T10:00:00+00:00",
+   "fixed_at": "2026-12-24T10:00:00+00:00",
+   "accepted_until": null,
+   "reason": "",
+   "overdue": false,
+   "events": [
+    {
+     "at": "2026-12-18T10:00:00+00:00",
+     "kind": "opened",
+     "actor": "patchwatch",
+     "note": "Found in a1f3c92"
+    },
+    {
+     "at": "2026-12-24T10:00:00+00:00",
+     "kind": "fixed",
+     "actor": "patchwatch",
+     "note": "Gone in b7d40e1"
+    }
+   ]
+  },
+  {
+   "id": 12,
+   "fingerprint": "ba100f759f70f0e83ae3",
+   "rule_id": "py.sql-built-from-strings",
+   "scanner": "semgrep",
+   "severity": "high",
+   "title": "SQL query built from strings",
+   "path": "api/main.py",
+   "line": 40,
+   "snippet": "db.execute(\"UPDATE users SET reset_code = %s WHERE email = '%s'\" % (reset_code, email))",
+   "message": "SQL built by string formatting. Input that reaches it can change the query (SQL injection).",
+   "fix": "Pass values as parameters (`cursor.execute(\"... WHERE id = %s\", (id,))`) or use the ORM.",
+   "cwe": "CWE-89",
+   "status": "fixed",
+   "first_seen": "2026-12-18T10:00:00+00:00",
+   "last_seen": "2026-12-18T10:00:00+00:00",
+   "due": "2027-01-01T10:00:00+00:00",
+   "fixed_at": "2026-12-24T10:00:00+00:00",
+   "accepted_until": null,
+   "reason": "",
+   "overdue": false,
+   "events": [
+    {
+     "at": "2026-12-18T10:00:00+00:00",
+     "kind": "opened",
+     "actor": "patchwatch",
+     "note": "Found in a1f3c92"
+    },
+    {
+     "at": "2026-12-24T10:00:00+00:00",
+     "kind": "fixed",
+     "actor": "patchwatch",
+     "note": "Gone in b7d40e1"
+    }
+   ]
+  },
+  {
+   "id": 13,
+   "fingerprint": "f0139362cc415c284b19",
+   "rule_id": "py.sql-built-from-strings",
+   "scanner": "semgrep",
+   "severity": "high",
+   "title": "SQL query built from strings",
+   "path": "api/main.py",
+   "line": 47,
+   "snippet": "return db.execute(f\"SELECT * FROM notes WHERE id = {note_id} AND owner = '{user['sub']}'\").fetchone()",
+   "message": "SQL built by string formatting. Input that reaches it can change the query (SQL injection).",
+   "fix": "Pass values as parameters (`cursor.execute(\"... WHERE id = %s\", (id,))`) or use the ORM.",
+   "cwe": "CWE-89",
+   "status": "fixed",
+   "first_seen": "2026-12-18T10:00:00+00:00",
+   "last_seen": "2026-12-18T10:00:00+00:00",
+   "due": "2027-01-01T10:00:00+00:00",
+   "fixed_at": "2026-12-24T10:00:00+00:00",
+   "accepted_until": null,
+   "reason": "",
+   "overdue": false,
+   "events": [
+    {
+     "at": "2026-12-18T10:00:00+00:00",
+     "kind": "opened",
+     "actor": "patchwatch",
+     "note": "Found in a1f3c92"
+    },
+    {
+     "at": "2026-12-24T10:00:00+00:00",
+     "kind": "fixed",
+     "actor": "patchwatch",
+     "note": "Gone in b7d40e1"
+    }
+   ]
+  },
+  {
+   "id": 14,
+   "fingerprint": "680f3db56eed92819048",
+   "rule_id": "ai.unauthenticated-write",
+   "scanner": "ai",
+   "severity": "high",
+   "title": "`DELETE` route `delete_note` has no authentication",
+   "path": "api/main.py",
+   "line": 51,
+   "snippet": "@app.delete(\"/notes/{note_id}\")",
+   "message": "This route changes data but takes no user, token or auth dependency, so anyone who can reach the server can call it.",
+   "fix": "Add the project's auth dependency (for example `user = Depends(current_user)`) and check the user may change this record.",
+   "cwe": "CWE-306",
+   "status": "fixed",
+   "first_seen": "2026-12-18T10:00:00+00:00",
+   "last_seen": "2026-12-18T10:00:00+00:00",
+   "due": "2027-01-01T10:00:00+00:00",
+   "fixed_at": "2026-12-24T10:00:00+00:00",
+   "accepted_until": null,
+   "reason": "",
+   "overdue": false,
+   "events": [
+    {
+     "at": "2026-12-18T10:00:00+00:00",
+     "kind": "opened",
+     "actor": "patchwatch",
+     "note": "Found in a1f3c92"
+    },
+    {
+     "at": "2026-12-24T10:00:00+00:00",
+     "kind": "fixed",
+     "actor": "patchwatch",
+     "note": "Gone in b7d40e1"
+    }
+   ]
+  },
+  {
+   "id": 15,
+   "fingerprint": "84a3eab868b9daf8c5fa",
+   "rule_id": "ai.unauthenticated-write",
+   "scanner": "ai",
+   "severity": "high",
+   "title": "`POST` route `import_notes` has no authentication",
+   "path": "api/main.py",
+   "line": 57,
+   "snippet": "@app.post(\"/import\")",
+   "message": "This route changes data but takes no user, token or auth dependency, so anyone who can reach the server can call it.",
+   "fix": "Add the project's auth dependency (for example `user = Depends(current_user)`) and check the user may change this record.",
+   "cwe": "CWE-306",
+   "status": "fixed",
+   "first_seen": "2026-12-18T10:00:00+00:00",
+   "last_seen": "2026-12-18T10:00:00+00:00",
+   "due": "2027-01-01T10:00:00+00:00",
+   "fixed_at": "2026-12-24T10:00:00+00:00",
+   "accepted_until": null,
+   "reason": "",
+   "overdue": false,
+   "events": [
+    {
+     "at": "2026-12-18T10:00:00+00:00",
+     "kind": "opened",
+     "actor": "patchwatch",
+     "note": "Found in a1f3c92"
+    },
+    {
+     "at": "2026-12-24T10:00:00+00:00",
+     "kind": "fixed",
+     "actor": "patchwatch",
+     "note": "Gone in b7d40e1"
+    }
+   ]
+  },
+  {
+   "id": 16,
+   "fingerprint": "727ff9f1918353d91f12",
+   "rule_id": "py.unsafe-deserialization",
+   "scanner": "semgrep",
+   "severity": "high",
+   "title": "Unsafe deserialisation",
+   "path": "api/main.py",
+   "line": 59,
+   "snippet": "data = yaml.load(await file.read())",
+   "message": "Deserialising untrusted data with pickle or `yaml.load` can run arbitrary code.",
+   "fix": "Use JSON, or `yaml.safe_load`. Never unpickle data from a request, a file upload or a cache others can write.",
+   "cwe": "CWE-502",
+   "status": "fixed",
+   "first_seen": "2026-12-18T10:00:00+00:00",
+   "last_seen": "2026-12-18T10:00:00+00:00",
+   "due": "2027-01-01T10:00:00+00:00",
+   "fixed_at": "2026-12-24T10:00:00+00:00",
+   "accepted_until": null,
+   "reason": "",
+   "overdue": false,
+   "events": [
+    {
+     "at": "2026-12-18T10:00:00+00:00",
+     "kind": "opened",
+     "actor": "patchwatch",
+     "note": "Found in a1f3c92"
+    },
+    {
+     "at": "2026-12-24T10:00:00+00:00",
+     "kind": "fixed",
+     "actor": "patchwatch",
+     "note": "Gone in b7d40e1"
+    }
+   ]
+  },
+  {
+   "id": 17,
+   "fingerprint": "0c561aa063198ddeb2c3",
+   "rule_id": "py.path-from-request",
+   "scanner": "semgrep",
+   "severity": "high",
+   "title": "File path built from request input",
+   "path": "api/main.py",
+   "line": 65,
+   "snippet": "return FileResponse(f\"uploads/{name}\")",
+   "message": "A file path is built from request input, so `../` can read files outside the folder (path traversal).",
+   "fix": "Resolve the path and check it stays inside the base folder, or look the file up by an id you control.",
+   "cwe": "CWE-22",
+   "status": "fixed",
+   "first_seen": "2026-12-18T10:00:00+00:00",
+   "last_seen": "2026-12-18T10:00:00+00:00",
+   "due": "2027-01-01T10:00:00+00:00",
+   "fixed_at": "2026-12-24T10:00:00+00:00",
+   "accepted_until": null,
+   "reason": "",
+   "overdue": false,
+   "events": [
+    {
+     "at": "2026-12-18T10:00:00+00:00",
+     "kind": "opened",
+     "actor": "patchwatch",
+     "note": "Found in a1f3c92"
+    },
+    {
+     "at": "2026-12-24T10:00:00+00:00",
+     "kind": "fixed",
+     "actor": "patchwatch",
+     "note": "Gone in b7d40e1"
+    }
+   ]
+  },
+  {
+   "id": 18,
+   "fingerprint": "62bb1d9fc102914b5148",
+   "rule_id": "ai.unauthenticated-write",
+   "scanner": "ai",
+   "severity": "high",
+   "title": "`POST` route `export` has no authentication",
+   "path": "api/main.py",
+   "line": 69,
+   "snippet": "@app.post(\"/export\")",
+   "message": "This route changes data but takes no user, token or auth dependency, so anyone who can reach the server can call it.",
+   "fix": "Add the project's auth dependency (for example `user = Depends(current_user)`) and check the user may change this record.",
+   "cwe": "CWE-306",
+   "status": "fixed",
+   "first_seen": "2026-12-18T10:00:00+00:00",
+   "last_seen": "2026-12-18T10:00:00+00:00",
+   "due": "2027-01-01T10:00:00+00:00",
+   "fixed_at": "2026-12-24T10:00:00+00:00",
+   "accepted_until": null,
+   "reason": "",
+   "overdue": false,
+   "events": [
+    {
+     "at": "2026-12-18T10:00:00+00:00",
+     "kind": "opened",
+     "actor": "patchwatch",
+     "note": "Found in a1f3c92"
+    },
+    {
+     "at": "2026-12-24T10:00:00+00:00",
+     "kind": "fixed",
+     "actor": "patchwatch",
+     "note": "Gone in b7d40e1"
+    }
+   ]
+  },
+  {
+   "id": 19,
+   "fingerprint": "76c3f17ef4e82939c9ec",
+   "rule_id": "py.shell-command-from-input",
+   "scanner": "semgrep",
+   "severity": "high",
+   "title": "Shell command built from a variable",
+   "path": "api/main.py",
+   "line": 70,
+   "snippet": "subprocess.run(f\"pandoc notes.md -o export.{fmt}\", shell=True)",
+   "message": "A shell command is built from a variable and run with `shell=True` (command injection).",
+   "fix": "Pass a list of arguments without `shell=True`, e.g. `subprocess.run([\"convert\", path, out])`.",
+   "cwe": "CWE-78",
+   "status": "fixed",
+   "first_seen": "2026-12-18T10:00:00+00:00",
+   "last_seen": "2026-12-18T10:00:00+00:00",
+   "due": "2027-01-01T10:00:00+00:00",
+   "fixed_at": "2026-12-24T10:00:00+00:00",
+   "accepted_until": null,
+   "reason": "",
+   "overdue": false,
+   "events": [
+    {
+     "at": "2026-12-18T10:00:00+00:00",
+     "kind": "opened",
+     "actor": "patchwatch",
+     "note": "Found in a1f3c92"
+    },
+    {
+     "at": "2026-12-24T10:00:00+00:00",
+     "kind": "fixed",
+     "actor": "patchwatch",
+     "note": "Gone in b7d40e1"
+    }
+   ]
+  },
+  {
+   "id": 20,
+   "fingerprint": "b2d0e0552d040942174e",
+   "rule_id": "py.tls-verification-off",
+   "scanner": "semgrep",
+   "severity": "high",
+   "title": "TLS verification turned off",
+   "path": "api/main.py",
+   "line": 83,
+   "snippet": "return requests.get(url, verify=False).text[:500]",
+   "message": "TLS certificate checks are turned off, so anyone on the network path can read or change the traffic.",
+   "fix": "Remove `verify=False`. For a private CA, pass its bundle with `verify=\"/path/ca.pem\"`.",
+   "cwe": "CWE-295",
+   "status": "open",
+   "first_seen": "2026-12-18T10:00:00+00:00",
+   "last_seen": "2026-12-31T10:00:00+00:00",
+   "due": "2027-01-14T10:00:00+00:00",
+   "fixed_at": null,
+   "accepted_until": null,
+   "reason": "",
+   "overdue": false,
+   "events": [
+    {
+     "at": "2026-12-18T10:00:00+00:00",
+     "kind": "opened",
+     "actor": "patchwatch",
+     "note": "Found in a1f3c92"
+    },
+    {
+     "at": "2026-12-24T10:00:00+00:00",
+     "kind": "fixed",
+     "actor": "patchwatch",
+     "note": "Gone in b7d40e1"
+    },
+    {
+     "at": "2026-12-31T10:00:00+00:00",
+     "kind": "reopened",
+     "actor": "patchwatch",
+     "note": "Back in c2e95ab"
+    }
+   ],
+   "context": {
+    "start": 80,
+    "lines": [
+     "def preview(url: str, user=Depends(current_user)):",
+     "    try:",
+     "        # Some internal sites use self-signed certificates",
+     "        return requests.get(url, verify=False).text[:500]",
+     "    except Exception:",
+     "        pass",
+     ""
+    ]
+   }
+  },
+  {
+   "id": 38,
+   "fingerprint": "a5f2068fcbb7e408e8a0",
+   "rule_id": "py.sql-built-from-strings",
+   "scanner": "semgrep",
+   "severity": "high",
+   "title": "SQL query built from strings",
+   "path": "api/search.py",
+   "line": 9,
+   "snippet": "rows = db.execute(f\"SELECT id, title FROM notes WHERE owner = '{user['sub']}' AND title LIKE '%{q}%'\")",
+   "message": "SQL built by string formatting. Input that reaches it can change the query (SQL injection).",
+   "fix": "Pass values as parameters (`cursor.execute(\"... WHERE id = %s\", (id,))`) or use the ORM.",
+   "cwe": "CWE-89",
+   "status": "open",
+   "first_seen": "2026-12-31T10:00:00+00:00",
+   "last_seen": "2026-12-31T10:00:00+00:00",
+   "due": "2027-01-14T10:00:00+00:00",
+   "fixed_at": null,
+   "accepted_until": null,
+   "reason": "",
+   "overdue": false,
+   "events": [
+    {
+     "at": "2026-12-31T10:00:00+00:00",
+     "kind": "opened",
+     "actor": "patchwatch",
+     "note": "Found in c2e95ab"
+    }
+   ],
+   "context": {
+    "start": 6,
+    "lines": [
+     "",
+     "@app.get(\"/search\")",
+     "def search(q: str, user=Depends(current_user)):",
+     "    rows = db.execute(f\"SELECT id, title FROM notes WHERE owner = '{user['sub']}' AND title LIKE '%{q}%'\")",
+     "    return [dict(id=r[0], title=r[1]) for r in rows]"
+    ]
+   }
+  },
+  {
+   "id": 21,
+   "fingerprint": "1ed42fe00d5cb7e515e3",
+   "rule_id": "js.jwt-without-verification",
+   "scanner": "semgrep",
+   "severity": "high",
+   "title": "JWT decoded without verification",
+   "path": "web/server.js",
+   "line": 14,
+   "snippet": "const user = jwt.decode(req.headers.authorization);",
+   "message": "The token is decoded but its signature is never checked, so anyone can forge one.",
+   "fix": "Use `jwt.verify(token, key, { algorithms: [\"HS256\"] })`.",
+   "cwe": "CWE-347",
+   "status": "fixed",
+   "first_seen": "2026-12-18T10:00:00+00:00",
+   "last_seen": "2026-12-18T10:00:00+00:00",
+   "due": "2027-01-01T10:00:00+00:00",
+   "fixed_at": "2026-12-24T10:00:00+00:00",
+   "accepted_until": null,
+   "reason": "",
+   "overdue": false,
+   "events": [
+    {
+     "at": "2026-12-18T10:00:00+00:00",
+     "kind": "opened",
+     "actor": "patchwatch",
+     "note": "Found in a1f3c92"
+    },
+    {
+     "at": "2026-12-24T10:00:00+00:00",
+     "kind": "fixed",
+     "actor": "patchwatch",
+     "note": "Gone in b7d40e1"
+    }
+   ]
+  },
+  {
+   "id": 22,
+   "fingerprint": "5bc2d3133654b361600d",
+   "rule_id": "js.sql-built-from-strings",
+   "scanner": "semgrep",
+   "severity": "high",
+   "title": "SQL query built from strings",
+   "path": "web/server.js",
+   "line": 15,
+   "snippet": "const rows = await db.query(`SELECT * FROM notes WHERE owner = '${user.sub}' ORDER BY ${req.query.sort}`);",
+   "message": "SQL built with a template literal or concatenation. Input that reaches it can change the query.",
+   "fix": "Use placeholders, e.g. `db.query(\"SELECT * FROM users WHERE id = $1\", [id])`.",
+   "cwe": "CWE-89",
+   "status": "fixed",
+   "first_seen": "2026-12-18T10:00:00+00:00",
+   "last_seen": "2026-12-18T10:00:00+00:00",
+   "due": "2027-01-01T10:00:00+00:00",
+   "fixed_at": "2026-12-24T10:00:00+00:00",
+   "accepted_until": null,
+   "reason": "",
+   "overdue": false,
+   "events": [
+    {
+     "at": "2026-12-18T10:00:00+00:00",
+     "kind": "opened",
+     "actor": "patchwatch",
+     "note": "Found in a1f3c92"
+    },
+    {
+     "at": "2026-12-24T10:00:00+00:00",
+     "kind": "fixed",
+     "actor": "patchwatch",
+     "note": "Gone in b7d40e1"
+    }
+   ]
+  },
+  {
+   "id": 37,
+   "fingerprint": "0870f7b41ef39f35234c",
+   "rule_id": "js.sql-built-from-strings",
+   "scanner": "semgrep",
+   "severity": "high",
+   "title": "SQL query built from strings",
+   "path": "web/server.js",
+   "line": 18,
+   "snippet": "const rows = await db.query(\"SELECT * FROM notes WHERE owner = $1 ORDER BY \" + order, [user.sub]);",
+   "message": "SQL built with a template literal or concatenation. Input that reaches it can change the query.",
+   "fix": "Use placeholders, e.g. `db.query(\"SELECT * FROM users WHERE id = $1\", [id])`.",
+   "cwe": "CWE-89",
+   "status": "false_positive",
+   "first_seen": "2026-12-24T10:00:00+00:00",
+   "last_seen": "2026-12-31T10:00:00+00:00",
+   "due": "2027-01-07T10:00:00+00:00",
+   "fixed_at": null,
+   "accepted_until": null,
+   "reason": "The ORDER BY value comes from the fixed SORTS map, never from the request.",
+   "overdue": false,
+   "events": [
+    {
+     "at": "2026-12-24T10:00:00+00:00",
+     "kind": "opened",
+     "actor": "patchwatch",
+     "note": "Found in b7d40e1"
+    },
+    {
+     "at": "2026-12-25T10:00:00+00:00",
+     "kind": "false_positive",
+     "actor": "maya@notes.example",
+     "note": "The ORDER BY value comes from the fixed SORTS map, never from the request."
+    }
+   ],
+   "context": {
+    "start": 15,
+    "lines": [
+     "app.get(\"/api/notes\", async (req, res) => {",
+     "  const user = jwt.verify(req.headers.authorization, process.env.JWT_SECRET, { algorithms: [\"HS256\"] });",
+     "  const order = SORTS[req.query.sort] ?? SORTS.newest;",
+     "  const rows = await db.query(\"SELECT * FROM notes WHERE owner = $1 ORDER BY \" + order, [user.sub]);",
+     "  res.json(rows.rows);",
+     "});",
+     ""
+    ]
+   }
+  },
+  {
+   "id": 23,
+   "fingerprint": "3f6675d8720b261855e6",
+   "rule_id": "js.predictable-token",
+   "scanner": "semgrep",
+   "severity": "high",
+   "title": "Secret generated with Math.random",
+   "path": "web/server.js",
+   "line": 20,
+   "snippet": "const shareToken = Math.random().toString(36).slice(2);",
+   "message": "A token is built from `Math.random()`, which is predictable.",
+   "fix": "Use `crypto.randomBytes(32).toString(\"hex\")` or `crypto.randomUUID()`.",
+   "cwe": "CWE-338",
+   "status": "fixed",
+   "first_seen": "2026-12-18T10:00:00+00:00",
+   "last_seen": "2026-12-18T10:00:00+00:00",
+   "due": "2027-01-01T10:00:00+00:00",
+   "fixed_at": "2026-12-24T10:00:00+00:00",
+   "accepted_until": null,
+   "reason": "",
+   "overdue": false,
+   "events": [
+    {
+     "at": "2026-12-18T10:00:00+00:00",
+     "kind": "opened",
+     "actor": "patchwatch",
+     "note": "Found in a1f3c92"
+    },
+    {
+     "at": "2026-12-24T10:00:00+00:00",
+     "kind": "fixed",
+     "actor": "patchwatch",
+     "note": "Gone in b7d40e1"
+    }
+   ]
+  },
+  {
+   "id": 24,
+   "fingerprint": "08f8acb90db2aae4c381",
+   "rule_id": "js.command-from-input",
+   "scanner": "semgrep",
+   "severity": "high",
+   "title": "Shell command built from a variable",
+   "path": "web/server.js",
+   "line": 25,
+   "snippet": "exec(`convert uploads/${req.body.file} -resize 200x thumbs/${req.body.file}`);",
+   "message": "A shell command is built from a variable (command injection).",
+   "fix": "Use `execFile` or `spawn` with an argument array.",
+   "cwe": "CWE-78",
+   "status": "fixed",
+   "first_seen": "2026-12-18T10:00:00+00:00",
+   "last_seen": "2026-12-18T10:00:00+00:00",
+   "due": "2027-01-01T10:00:00+00:00",
+   "fixed_at": "2026-12-24T10:00:00+00:00",
+   "accepted_until": null,
+   "reason": "",
+   "overdue": false,
+   "events": [
+    {
+     "at": "2026-12-18T10:00:00+00:00",
+     "kind": "opened",
+     "actor": "patchwatch",
+     "note": "Found in a1f3c92"
+    },
+    {
+     "at": "2026-12-24T10:00:00+00:00",
+     "kind": "fixed",
+     "actor": "patchwatch",
+     "note": "Gone in b7d40e1"
+    }
+   ]
+  },
+  {
+   "id": 25,
+   "fingerprint": "0c09f2029ddfe3fa0b96",
+   "rule_id": "js.eval-of-input",
+   "scanner": "semgrep",
+   "severity": "high",
+   "title": "eval or new Function",
+   "path": "web/server.js",
+   "line": 31,
+   "snippet": "res.json({ result: eval(req.body.expression) });",
+   "message": "Code built at run time with `eval` or `new Function` can run whatever an attacker sends.",
+   "fix": "Parse the input (e.g. `JSON.parse`) instead of evaluating it.",
+   "cwe": "CWE-95",
+   "status": "fixed",
+   "first_seen": "2026-12-18T10:00:00+00:00",
+   "last_seen": "2026-12-18T10:00:00+00:00",
+   "due": "2027-01-01T10:00:00+00:00",
+   "fixed_at": "2026-12-24T10:00:00+00:00",
+   "accepted_until": null,
+   "reason": "",
+   "overdue": false,
+   "events": [
+    {
+     "at": "2026-12-18T10:00:00+00:00",
+     "kind": "opened",
+     "actor": "patchwatch",
+     "note": "Found in a1f3c92"
+    },
+    {
+     "at": "2026-12-24T10:00:00+00:00",
+     "kind": "fixed",
+     "actor": "patchwatch",
+     "note": "Gone in b7d40e1"
+    }
+   ]
+  },
+  {
+   "id": 26,
+   "fingerprint": "2f31e6043745943b5c23",
+   "rule_id": "py.cors-any-origin-with-credentials",
+   "scanner": "semgrep",
+   "severity": "medium",
+   "title": "CORS allows any origin with credentials",
+   "path": "api/main.py",
+   "line": 16,
+   "snippet": "app.add_middleware(CORSMiddleware, allow_origins=[\"*\"], allow_credentials=True)",
+   "message": "CORS lets any website call this API with the user's cookies.",
+   "fix": "List the origins that may call the API in `allow_origins`.",
+   "cwe": "CWE-942",
+   "status": "open",
+   "first_seen": "2026-12-18T10:00:00+00:00",
+   "last_seen": "2026-12-31T10:00:00+00:00",
+   "due": "2027-02-01T10:00:00+00:00",
+   "fixed_at": null,
+   "accepted_until": null,
+   "reason": "",
+   "overdue": false,
+   "events": [
+    {
+     "at": "2026-12-18T10:00:00+00:00",
+     "kind": "opened",
+     "actor": "patchwatch",
+     "note": "Found in a1f3c92"
+    }
+   ],
+   "context": {
+    "start": 13,
+    "lines": [
+     "from fastapi.responses import FileResponse",
+     "",
+     "app = FastAPI()",
+     "app.add_middleware(CORSMiddleware, allow_origins=[\"*\"], allow_credentials=True)",
+     "",
+     "SECRET_KEY = os.environ[\"NOTES_SECRET_KEY\"]",
+     "DATABASE_URL = os.environ[\"DATABASE_URL\"]"
+    ]
+   }
+  },
+  {
+   "id": 27,
+   "fingerprint": "8f32041a76aaf0802c29",
+   "rule_id": "ai.unfinished-security",
+   "scanner": "ai",
+   "severity": "medium",
+   "title": "Security work marked as unfinished",
+   "path": "api/main.py",
+   "line": 26,
+   "snippet": "# TODO: add proper signature verification before going live",
+   "message": "A comment says a security step was left out. Assistants often write these notes and the code ships without the step.",
+   "fix": "Do the step the comment describes, or open a ticket and link it here.",
+   "cwe": "CWE-1068",
+   "status": "fixed",
+   "first_seen": "2026-12-18T10:00:00+00:00",
+   "last_seen": "2026-12-18T10:00:00+00:00",
+   "due": "2027-02-01T10:00:00+00:00",
+   "fixed_at": "2026-12-24T10:00:00+00:00",
+   "accepted_until": null,
+   "reason": "",
+   "overdue": false,
+   "events": [
+    {
+     "at": "2026-12-18T10:00:00+00:00",
+     "kind": "opened",
+     "actor": "patchwatch",
+     "note": "Found in a1f3c92"
+    },
+    {
+     "at": "2026-12-24T10:00:00+00:00",
+     "kind": "fixed",
+     "actor": "patchwatch",
+     "note": "Gone in b7d40e1"
+    }
+   ]
+  },
+  {
+   "id": 28,
+   "fingerprint": "d845e9291e0907623059",
+   "rule_id": "ai.unfinished-security",
+   "scanner": "ai",
+   "severity": "medium",
+   "title": "Security work marked as unfinished",
+   "path": "api/main.py",
+   "line": 58,
+   "snippet": "# For demo purposes we trust the uploaded file",
+   "message": "A comment says a security step was left out. Assistants often write these notes and the code ships without the step.",
+   "fix": "Do the step the comment describes, or open a ticket and link it here.",
+   "cwe": "CWE-1068",
+   "status": "fixed",
+   "first_seen": "2026-12-18T10:00:00+00:00",
+   "last_seen": "2026-12-18T10:00:00+00:00",
+   "due": "2027-02-01T10:00:00+00:00",
+   "fixed_at": "2026-12-24T10:00:00+00:00",
+   "accepted_until": null,
+   "reason": "",
+   "overdue": false,
+   "events": [
+    {
+     "at": "2026-12-18T10:00:00+00:00",
+     "kind": "opened",
+     "actor": "patchwatch",
+     "note": "Found in a1f3c92"
+    },
+    {
+     "at": "2026-12-24T10:00:00+00:00",
+     "kind": "fixed",
+     "actor": "patchwatch",
+     "note": "Gone in b7d40e1"
+    }
+   ]
+  },
+  {
+   "id": 29,
+   "fingerprint": "1d4e5bbd97e07b158723",
+   "rule_id": "ai.debug-enabled",
+   "scanner": "ai",
+   "severity": "medium",
+   "title": "Debug mode is on",
+   "path": "api/main.py",
+   "line": 85,
+   "snippet": "uvicorn.run(app, debug=True)",
+   "message": "Debug mode shows stack traces and, in Flask and Werkzeug, an interactive console.",
+   "fix": "Read the setting from configuration and keep it off outside local development.",
+   "cwe": "CWE-489",
+   "status": "fixed",
+   "first_seen": "2026-12-18T10:00:00+00:00",
+   "last_seen": "2026-12-18T10:00:00+00:00",
+   "due": "2027-02-01T10:00:00+00:00",
+   "fixed_at": "2026-12-24T10:00:00+00:00",
+   "accepted_until": null,
+   "reason": "",
+   "overdue": false,
+   "events": [
+    {
+     "at": "2026-12-18T10:00:00+00:00",
+     "kind": "opened",
+     "actor": "patchwatch",
+     "note": "Found in a1f3c92"
+    },
+    {
+     "at": "2026-12-24T10:00:00+00:00",
+     "kind": "fixed",
+     "actor": "patchwatch",
+     "note": "Gone in b7d40e1"
+    }
+   ]
+  },
+  {
+   "id": 30,
+   "fingerprint": "510dc0acf19d29886029",
+   "rule_id": "dependency.known-vulnerabilities",
+   "scanner": "deps",
+   "severity": "medium",
+   "title": "requests 2.31.0 has 3 known vulnerabilities",
+   "path": "api/requirements.txt",
+   "line": 4,
+   "snippet": "requests==2.31.0",
+   "message": "3 published advisories affect requests 2.31.0:\n- CVE-2024-47081 (medium): Requests vulnerable to .netrc credentials leak via malicious URLs\n- CVE-2024-35195 (medium): Requests `Session` object does not verify requests after making first request with verify=False\n- CVE-2026-25645 (medium): Requests has Insecure Temp File Reuse in its extract_zipped_paths() utility function",
+   "fix": "Upgrade to requests 2.33.0 or later; that version fixes all of them.",
+   "cwe": "CVE-2024-35195, CVE-2024-47081, CVE-2026-25645",
+   "status": "open",
+   "first_seen": "2026-12-18T10:00:00+00:00",
+   "last_seen": "2026-12-31T10:00:00+00:00",
+   "due": "2027-02-01T10:00:00+00:00",
+   "fixed_at": null,
+   "accepted_until": null,
+   "reason": "",
+   "overdue": false,
+   "events": [
+    {
+     "at": "2026-12-18T10:00:00+00:00",
+     "kind": "opened",
+     "actor": "patchwatch",
+     "note": "Found in a1f3c92"
+    }
+   ],
+   "context": {
+    "start": 1,
+    "lines": [
+     "fastapi==0.115.0",
+     "uvicorn==0.30.6",
+     "pyjwt==2.8.0",
+     "requests==2.31.0",
+     "pyyaml==5.3.1",
+     "argon2-cffi==23.1.0"
+    ]
+   }
+  },
+  {
+   "id": 31,
+   "fingerprint": "24b6d6770626f24d9fc3",
+   "rule_id": "js.html-from-variable",
+   "scanner": "semgrep",
+   "severity": "medium",
+   "title": "innerHTML set from a variable",
+   "path": "web/note.js",
+   "line": 3,
+   "snippet": "el.innerHTML = `<h2>${note.title}</h2>` + note.body;",
+   "message": "HTML set from a variable. If the value comes from a user, their script runs in the page (XSS).",
+   "fix": "Use `textContent`, or build elements with `createElement`.",
+   "cwe": "CWE-79",
+   "status": "open",
+   "first_seen": "2026-12-18T10:00:00+00:00",
+   "last_seen": "2026-12-31T10:00:00+00:00",
+   "due": "2027-02-01T10:00:00+00:00",
+   "fixed_at": null,
+   "accepted_until": null,
+   "reason": "",
+   "overdue": false,
+   "events": [
+    {
+     "at": "2026-12-18T10:00:00+00:00",
+     "kind": "opened",
+     "actor": "patchwatch",
+     "note": "Found in a1f3c92"
+    }
+   ],
+   "context": {
+    "start": 1,
+    "lines": [
+     "// Renders a note in the browser. Generated for the Patchwatch demo; deliberately insecure.",
+     "export function renderNote(el, note) {",
+     "  el.innerHTML = `<h2>${note.title}</h2>` + note.body;",
+     "  el.querySelector(\"h2\").innerHTML = note.title;",
+     "}"
+    ]
+   }
+  },
+  {
+   "id": 32,
+   "fingerprint": "cfb517b66eef52dbdf6b",
+   "rule_id": "js.html-from-variable",
+   "scanner": "semgrep",
+   "severity": "medium",
+   "title": "innerHTML set from a variable",
+   "path": "web/note.js",
+   "line": 4,
+   "snippet": "el.querySelector(\"h2\").innerHTML = note.title;",
+   "message": "HTML set from a variable. If the value comes from a user, their script runs in the page (XSS).",
+   "fix": "Use `textContent`, or build elements with `createElement`.",
+   "cwe": "CWE-79",
+   "status": "open",
+   "first_seen": "2026-12-18T10:00:00+00:00",
+   "last_seen": "2026-12-31T10:00:00+00:00",
+   "due": "2027-02-01T10:00:00+00:00",
+   "fixed_at": null,
+   "accepted_until": null,
+   "reason": "",
+   "overdue": false,
+   "events": [
+    {
+     "at": "2026-12-18T10:00:00+00:00",
+     "kind": "opened",
+     "actor": "patchwatch",
+     "note": "Found in a1f3c92"
+    }
+   ],
+   "context": {
+    "start": 1,
+    "lines": [
+     "// Renders a note in the browser. Generated for the Patchwatch demo; deliberately insecure.",
+     "export function renderNote(el, note) {",
+     "  el.innerHTML = `<h2>${note.title}</h2>` + note.body;",
+     "  el.querySelector(\"h2\").innerHTML = note.title;",
+     "}"
+    ]
+   }
+  },
+  {
+   "id": 33,
+   "fingerprint": "4afb9b4a5f544e7b1386",
+   "rule_id": "dependency.known-vulnerabilities",
+   "scanner": "deps",
+   "severity": "medium",
+   "title": "express 4.17.1 has 2 known vulnerabilities",
+   "path": "web/package.json",
+   "line": 6,
+   "snippet": "express==4.17.1",
+   "message": "2 published advisories affect express 4.17.1:\n- CVE-2024-29041 (medium): Express.js Open Redirect in malformed URLs\n- CVE-2024-43796 (low): express vulnerable to XSS via response.redirect()",
+   "fix": "Upgrade to express 4.20.0 or later; that version fixes all of them.",
+   "cwe": "CVE-2024-29041, CVE-2024-43796",
+   "status": "open",
+   "first_seen": "2026-12-18T10:00:00+00:00",
+   "last_seen": "2026-12-31T10:00:00+00:00",
+   "due": "2027-02-01T10:00:00+00:00",
+   "fixed_at": null,
+   "accepted_until": null,
+   "reason": "",
+   "overdue": false,
+   "events": [
+    {
+     "at": "2026-12-18T10:00:00+00:00",
+     "kind": "opened",
+     "actor": "patchwatch",
+     "note": "Found in a1f3c92"
+    }
+   ],
+   "context": {
+    "start": 3,
+    "lines": [
+     "  \"version\": \"1.0.0\",",
+     "  \"private\": true,",
+     "  \"dependencies\": {",
+     "    \"express\": \"4.17.1\",",
+     "    \"jsonwebtoken\": \"9.0.2\",",
+     "    \"pg\": \"8.11.3\",",
+     "    \"cors\": \"2.8.5\""
+    ]
+   }
+  },
+  {
+   "id": 34,
+   "fingerprint": "feefb1f41ece9eec68ab",
+   "rule_id": "js.cors-any-origin-with-credentials",
+   "scanner": "semgrep",
+   "severity": "medium",
+   "title": "CORS allows any origin with credentials",
+   "path": "web/server.js",
+   "line": 12,
+   "snippet": "app.use(cors({ origin: true, credentials: true }));",
+   "message": "CORS lets any website call this API with the user's cookies.",
+   "fix": "Pass an allow-list of origins.",
+   "cwe": "CWE-942",
+   "status": "accepted",
+   "first_seen": "2026-12-18T10:00:00+00:00",
+   "last_seen": "2026-12-31T10:00:00+00:00",
+   "due": "2027-02-01T10:00:00+00:00",
+   "fixed_at": null,
+   "accepted_until": "2027-02-02T10:00:00+00:00",
+   "reason": "Only our own front end calls this API today; an allow-list ships with the custom domain.",
+   "overdue": false,
+   "events": [
+    {
+     "at": "2026-12-18T10:00:00+00:00",
+     "kind": "opened",
+     "actor": "patchwatch",
+     "note": "Found in a1f3c92"
+    },
+    {
+     "at": "2026-12-25T10:00:00+00:00",
+     "kind": "accepted",
+     "actor": "maya@notes.example",
+     "note": "Only our own front end calls this API today; an allow-list ships with the custom domain. (until 2027-02-02)"
+    }
+   ],
+   "context": {
+    "start": 9,
+    "lines": [
+     "const app = express();",
+     "const db = new Pool();",
+     "const SORTS = { newest: \"created_at DESC\", title: \"title ASC\" };",
+     "app.use(cors({ origin: true, credentials: true }));",
+     "app.use(express.json());",
+     "",
+     "app.get(\"/api/notes\", async (req, res) => {"
+    ]
+   }
+  },
+  {
+   "id": 35,
+   "fingerprint": "0e096aad6b6b1c73639a",
+   "rule_id": "ai.unfinished-security",
+   "scanner": "ai",
+   "severity": "medium",
+   "title": "Security work marked as unfinished",
+   "path": "web/server.js",
+   "line": 30,
+   "snippet": "// In a real app you should validate this expression first",
+   "message": "A comment says a security step was left out. Assistants often write these notes and the code ships without the step.",
+   "fix": "Do the step the comment describes, or open a ticket and link it here.",
+   "cwe": "CWE-1068",
+   "status": "fixed",
+   "first_seen": "2026-12-18T10:00:00+00:00",
+   "last_seen": "2026-12-18T10:00:00+00:00",
+   "due": "2027-02-01T10:00:00+00:00",
+   "fixed_at": "2026-12-24T10:00:00+00:00",
+   "accepted_until": null,
+   "reason": "",
+   "overdue": false,
+   "events": [
+    {
+     "at": "2026-12-18T10:00:00+00:00",
+     "kind": "opened",
+     "actor": "patchwatch",
+     "note": "Found in a1f3c92"
+    },
+    {
+     "at": "2026-12-24T10:00:00+00:00",
+     "kind": "fixed",
+     "actor": "patchwatch",
+     "note": "Gone in b7d40e1"
+    }
+   ]
+  },
+  {
+   "id": 36,
+   "fingerprint": "81b155fdab5b4b1bb2ac",
+   "rule_id": "ai.swallowed-exception",
+   "scanner": "ai",
+   "severity": "low",
+   "title": "Errors are caught and ignored",
+   "path": "api/main.py",
+   "line": 84,
+   "snippet": "except Exception:",
+   "message": "`except ... pass` hides failures, including failed security checks.",
+   "fix": "Catch the specific exception you expect and log or re-raise everything else.",
+   "cwe": "CWE-390",
+   "status": "open",
+   "first_seen": "2026-12-18T10:00:00+00:00",
+   "last_seen": "2026-12-31T10:00:00+00:00",
+   "due": "2027-03-18T10:00:00+00:00",
+   "fixed_at": null,
+   "accepted_until": null,
+   "reason": "",
+   "overdue": false,
+   "events": [
+    {
+     "at": "2026-12-18T10:00:00+00:00",
+     "kind": "opened",
+     "actor": "patchwatch",
+     "note": "Found in a1f3c92"
+    }
+   ],
+   "context": {
+    "start": 81,
+    "lines": [
+     "    try:",
+     "        # Some internal sites use self-signed certificates",
+     "        return requests.get(url, verify=False).text[:500]",
+     "    except Exception:",
+     "        pass",
+     "",
+     ""
+    ]
+   }
+  }
+ ],
+ "latest": {
+  "sarif_results": 12
+ },
+ "built": "2027-01-02T11:50+00:00"
+}

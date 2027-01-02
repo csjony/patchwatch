@@ -1,0 +1,427 @@
+{
+ "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+ "version": "2.1.0",
+ "runs": [
+  {
+   "tool": {
+    "driver": {
+     "name": "Patchwatch",
+     "version": "1.0.0",
+     "informationUri": "https://github.com/csjony/patchwatch",
+     "rules": [
+      {
+       "id": "dependency.known-vulnerabilities",
+       "name": "dependency_known-vulnerabilities",
+       "shortDescription": {
+        "text": "pyjwt 2.8.0 has 15 known vulnerabilities"
+       },
+       "help": {
+        "text": "Upgrade to pyjwt 2.15.0 or later. No fix is listed yet for CVE-2025-45768."
+       },
+       "properties": {
+        "tags": [
+         "security",
+         "dependency",
+         "CVE-2025-45768, CVE-2026-101917, CVE-2026-101918, CVE-2026-102267, CVE-2026-102268, CVE-2026-102269, CVE-2026-102270, CVE-2026-102271, CVE-2026-102275, CVE-2026-32597, CVE-2026-48522, CVE-2026-48524, CVE-2026-48525, CVE-2026-48526"
+        ],
+        "security-severity": "9.5"
+       }
+      },
+      {
+       "id": "py.tls-verification-off",
+       "name": "py_tls-verification-off",
+       "shortDescription": {
+        "text": "TLS verification turned off"
+       },
+       "help": {
+        "text": "Remove `verify=False`. For a private CA, pass its bundle with `verify=\"/path/ca.pem\"`."
+       },
+       "properties": {
+        "tags": [
+         "security",
+         "code",
+         "CWE-295"
+        ],
+        "security-severity": "8.0"
+       }
+      },
+      {
+       "id": "py.sql-built-from-strings",
+       "name": "py_sql-built-from-strings",
+       "shortDescription": {
+        "text": "SQL query built from strings"
+       },
+       "help": {
+        "text": "Pass values as parameters (`cursor.execute(\"... WHERE id = %s\", (id,))`) or use the ORM."
+       },
+       "properties": {
+        "tags": [
+         "security",
+         "code",
+         "CWE-89"
+        ],
+        "security-severity": "8.0"
+       }
+      },
+      {
+       "id": "js.sql-built-from-strings",
+       "name": "js_sql-built-from-strings",
+       "shortDescription": {
+        "text": "SQL query built from strings"
+       },
+       "help": {
+        "text": "Use placeholders, e.g. `db.query(\"SELECT * FROM users WHERE id = $1\", [id])`."
+       },
+       "properties": {
+        "tags": [
+         "security",
+         "code",
+         "CWE-89"
+        ],
+        "security-severity": "8.0"
+       }
+      },
+      {
+       "id": "py.cors-any-origin-with-credentials",
+       "name": "py_cors-any-origin-with-credentials",
+       "shortDescription": {
+        "text": "CORS allows any origin with credentials"
+       },
+       "help": {
+        "text": "List the origins that may call the API in `allow_origins`."
+       },
+       "properties": {
+        "tags": [
+         "security",
+         "code",
+         "CWE-942"
+        ],
+        "security-severity": "5.5"
+       }
+      },
+      {
+       "id": "js.html-from-variable",
+       "name": "js_html-from-variable",
+       "shortDescription": {
+        "text": "innerHTML set from a variable"
+       },
+       "help": {
+        "text": "Use `textContent`, or build elements with `createElement`."
+       },
+       "properties": {
+        "tags": [
+         "security",
+         "code",
+         "CWE-79"
+        ],
+        "security-severity": "5.5"
+       }
+      },
+      {
+       "id": "js.cors-any-origin-with-credentials",
+       "name": "js_cors-any-origin-with-credentials",
+       "shortDescription": {
+        "text": "CORS allows any origin with credentials"
+       },
+       "help": {
+        "text": "Pass an allow-list of origins."
+       },
+       "properties": {
+        "tags": [
+         "security",
+         "code",
+         "CWE-942"
+        ],
+        "security-severity": "5.5"
+       }
+      },
+      {
+       "id": "ai.swallowed-exception",
+       "name": "ai_swallowed-exception",
+       "shortDescription": {
+        "text": "Errors are caught and ignored"
+       },
+       "help": {
+        "text": "Catch the specific exception you expect and log or re-raise everything else."
+       },
+       "properties": {
+        "tags": [
+         "security",
+         "reliability",
+         "CWE-390"
+        ],
+        "security-severity": "3.0"
+       }
+      }
+     ]
+    }
+   },
+   "results": [
+    {
+     "ruleId": "dependency.known-vulnerabilities",
+     "level": "error",
+     "message": {
+      "text": "15 published advisories affect pyjwt 2.8.0:\n- CVE-2026-102268 (critical): PyJWT: Asymmetric-PEM detection bypass: whitespace/line-ending-mutated public keys skip the HS/asymmetric confusion guard\n- CVE-2026-32597 (high): PyJWT accepts unknown `crit` header extensions\n- CVE-2026-102267 (high): PyJWT: PyJWKClient follows redirects when fetching JWKS\n- CVE-2026-102271 (high): PyJWT: Public keys in DER form are accepted as HMAC secrets, bypassing the CVE-2022-29217 guard\n- GHSA-pxh4-856f-4h89 (high): PyJWT: HS256/384/512 verify accepts empty HMAC key via oct JWK (PyJWK/PyJWKClient) enabling token forgery\n- CVE-2026-48526 (high): PyJWT: Public-key JWK accepted as HMAC secret enables forged HS256 tokens when mixed families are allowed\n- CVE-2025-45768 (high): see the advisory\n- CVE-2026-101917 (medium): PyJWT: PyJWKClient still amplifies unauthenticated JWKS fetches on unknown kid values (incomplete fix of CVE-2026-48524)\n- CVE-2026-101918 (medium): PyJWT: Unauthenticated RecursionError DoS in pre-verification payload parse (PyJWKClient.get_signing_key_from_jwt / verify_signature=False)\n- CVE-2026-48522 (medium): PyJWKClient: missing scheme allowlist enables CVE-2024-21643-class SSRF + token forgery via file://, ftp://, data: schemes\n- CVE-2026-102269 (medium): PyJWT: Non-canonical signature segments enable raw-token revocation bypass\n- CVE-2026-102270 (medium): PyJWT: ReDoS vulnerability when calling the `is_pem_format` function.\n- CVE-2026-48525 (medium): PyJWT: Unauthenticated DoS via unbounded Base64URL decoding of unused payload segment in b64=false detached JWS\n- CVE-2026-102275 (medium): PyJWT accepts inconsistent OKP x/d JWKs, causing public/private key identity confusion\n- CVE-2026-48524 (low): PyJWKClient unbounded JWKS endpoint requests via attacker-controlled kid values (DoS)"
+     },
+     "locations": [
+      {
+       "physicalLocation": {
+        "artifactLocation": {
+         "uri": "api/requirements.txt"
+        },
+        "region": {
+         "startLine": 3
+        }
+       }
+      }
+     ],
+     "partialFingerprints": {
+      "patchwatch/v1": "cf79c63bc0949cc7e536"
+     }
+    },
+    {
+     "ruleId": "dependency.known-vulnerabilities",
+     "level": "error",
+     "message": {
+      "text": "1 published advisory affect pyyaml 5.3.1:\n- CVE-2020-14343 (critical): Improper Input Validation in PyYAML"
+     },
+     "locations": [
+      {
+       "physicalLocation": {
+        "artifactLocation": {
+         "uri": "api/requirements.txt"
+        },
+        "region": {
+         "startLine": 5
+        }
+       }
+      }
+     ],
+     "partialFingerprints": {
+      "patchwatch/v1": "beaba1a6f3f41203a8b5"
+     }
+    },
+    {
+     "ruleId": "py.tls-verification-off",
+     "level": "error",
+     "message": {
+      "text": "TLS certificate checks are turned off, so anyone on the network path can read or change the traffic."
+     },
+     "locations": [
+      {
+       "physicalLocation": {
+        "artifactLocation": {
+         "uri": "api/main.py"
+        },
+        "region": {
+         "startLine": 83
+        }
+       }
+      }
+     ],
+     "partialFingerprints": {
+      "patchwatch/v1": "b2d0e0552d040942174e"
+     }
+    },
+    {
+     "ruleId": "py.sql-built-from-strings",
+     "level": "error",
+     "message": {
+      "text": "SQL built by string formatting. Input that reaches it can change the query (SQL injection)."
+     },
+     "locations": [
+      {
+       "physicalLocation": {
+        "artifactLocation": {
+         "uri": "api/search.py"
+        },
+        "region": {
+         "startLine": 9
+        }
+       }
+      }
+     ],
+     "partialFingerprints": {
+      "patchwatch/v1": "a5f2068fcbb7e408e8a0"
+     }
+    },
+    {
+     "ruleId": "js.sql-built-from-strings",
+     "level": "error",
+     "message": {
+      "text": "SQL built with a template literal or concatenation. Input that reaches it can change the query."
+     },
+     "locations": [
+      {
+       "physicalLocation": {
+        "artifactLocation": {
+         "uri": "web/server.js"
+        },
+        "region": {
+         "startLine": 18
+        }
+       }
+      }
+     ],
+     "partialFingerprints": {
+      "patchwatch/v1": "0870f7b41ef39f35234c"
+     }
+    },
+    {
+     "ruleId": "py.cors-any-origin-with-credentials",
+     "level": "warning",
+     "message": {
+      "text": "CORS lets any website call this API with the user's cookies."
+     },
+     "locations": [
+      {
+       "physicalLocation": {
+        "artifactLocation": {
+         "uri": "api/main.py"
+        },
+        "region": {
+         "startLine": 16
+        }
+       }
+      }
+     ],
+     "partialFingerprints": {
+      "patchwatch/v1": "2f31e6043745943b5c23"
+     }
+    },
+    {
+     "ruleId": "dependency.known-vulnerabilities",
+     "level": "warning",
+     "message": {
+      "text": "3 published advisories affect requests 2.31.0:\n- CVE-2024-47081 (medium): Requests vulnerable to .netrc credentials leak via malicious URLs\n- CVE-2024-35195 (medium): Requests `Session` object does not verify requests after making first request with verify=False\n- CVE-2026-25645 (medium): Requests has Insecure Temp File Reuse in its extract_zipped_paths() utility function"
+     },
+     "locations": [
+      {
+       "physicalLocation": {
+        "artifactLocation": {
+         "uri": "api/requirements.txt"
+        },
+        "region": {
+         "startLine": 4
+        }
+       }
+      }
+     ],
+     "partialFingerprints": {
+      "patchwatch/v1": "510dc0acf19d29886029"
+     }
+    },
+    {
+     "ruleId": "js.html-from-variable",
+     "level": "warning",
+     "message": {
+      "text": "HTML set from a variable. If the value comes from a user, their script runs in the page (XSS)."
+     },
+     "locations": [
+      {
+       "physicalLocation": {
+        "artifactLocation": {
+         "uri": "web/note.js"
+        },
+        "region": {
+         "startLine": 3
+        }
+       }
+      }
+     ],
+     "partialFingerprints": {
+      "patchwatch/v1": "24b6d6770626f24d9fc3"
+     }
+    },
+    {
+     "ruleId": "js.html-from-variable",
+     "level": "warning",
+     "message": {
+      "text": "HTML set from a variable. If the value comes from a user, their script runs in the page (XSS)."
+     },
+     "locations": [
+      {
+       "physicalLocation": {
+        "artifactLocation": {
+         "uri": "web/note.js"
+        },
+        "region": {
+         "startLine": 4
+        }
+       }
+      }
+     ],
+     "partialFingerprints": {
+      "patchwatch/v1": "cfb517b66eef52dbdf6b"
+     }
+    },
+    {
+     "ruleId": "dependency.known-vulnerabilities",
+     "level": "warning",
+     "message": {
+      "text": "2 published advisories affect express 4.17.1:\n- CVE-2024-29041 (medium): Express.js Open Redirect in malformed URLs\n- CVE-2024-43796 (low): express vulnerable to XSS via response.redirect()"
+     },
+     "locations": [
+      {
+       "physicalLocation": {
+        "artifactLocation": {
+         "uri": "web/package.json"
+        },
+        "region": {
+         "startLine": 6
+        }
+       }
+      }
+     ],
+     "partialFingerprints": {
+      "patchwatch/v1": "4afb9b4a5f544e7b1386"
+     }
+    },
+    {
+     "ruleId": "js.cors-any-origin-with-credentials",
+     "level": "warning",
+     "message": {
+      "text": "CORS lets any website call this API with the user's cookies."
+     },
+     "locations": [
+      {
+       "physicalLocation": {
+        "artifactLocation": {
+         "uri": "web/server.js"
+        },
+        "region": {
+         "startLine": 12
+        }
+       }
+      }
+     ],
+     "partialFingerprints": {
+      "patchwatch/v1": "feefb1f41ece9eec68ab"
+     }
+    },
+    {
+     "ruleId": "ai.swallowed-exception",
+     "level": "note",
+     "message": {
+      "text": "`except ... pass` hides failures, including failed security checks."
+     },
+     "locations": [
+      {
+       "physicalLocation": {
+        "artifactLocation": {
+         "uri": "api/main.py"
+        },
+        "region": {
+         "startLine": 84
+        }
+       }
+      }
+     ],
+     "partialFingerprints": {
+      "patchwatch/v1": "81b155fdab5b4b1bb2ac"
+     }
+    }
+   ]
+  }
+ ]
+}
