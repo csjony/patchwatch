@@ -262,7 +262,7 @@ main { padding: 18px 24px 48px; outline: none; }
   .btns button { flex: 1; }
   .row-btn { grid-template-columns: 30px minmax(0, 1fr); }
   .row-due { grid-column: 2; padding: 0; }
-  .two, .scan-layout { grid-template-columns: 1fr; }
+  .two, .scan-layout { grid-template-columns: minmax(0, 1fr); }
   .check-list li { grid-template-columns: 24px minmax(0, 1fr) auto; }
   .check-list .why { grid-column: 2 / -1; }
   .steps { grid-template-columns: 1fr; }

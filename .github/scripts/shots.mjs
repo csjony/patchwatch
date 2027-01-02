@@ -59,6 +59,8 @@ const sqlId = new URL(phone.url()).hash.split("/")[2];
 for (const p of [page, phone]) {
   for (const hash of ["#/findings", `#/finding/${sqlId}`, "#/scans", "#/gate", "#/how"]) {
     await go(p, hash);
+    const wide = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    if (wide > 0) errors.push(`${hash} is ${wide}px too wide at ${p.viewportSize().width}px`);
     await p.addScriptTag({ path: axePath });
     const found = await p.evaluate(async () => (await window.axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "best-practice"] }))
       .violations.filter((v) => ["serious", "critical"].includes(v.impact)).map((v) => `${v.id} (${v.nodes.length})`));
